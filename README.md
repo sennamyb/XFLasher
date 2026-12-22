@@ -67,7 +67,7 @@
 
 1. Go to the **[Releases](../../releases)** tab on this repository.
 2. Download the latest APK: `XFLasher-v1.9-release.apk`.
-3. If Google Play Protect shows a warning (*"App scan recommended"*), this is normal for self-signed sideloaded root tools — select **Install without scanning**.
+3. If Google Play Protect shows a warning (*"App scan recommended"*), this is normal for self-signed sideloaded root tools — select **Install without scanning** then reinstall.
 4. Open **XFLasher** and grant **Root (Superuser)** permission when prompted.
 5. Ensure you have a working backup before flashing anything.
 
