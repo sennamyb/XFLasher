@@ -1362,8 +1362,7 @@
         app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
         app:cardCornerRadius="18dp"
-        app:cardElevation="6dp"
-        app:strokeColor="@color/unslop_border_strong"
+        
         >
 
         <TextView
