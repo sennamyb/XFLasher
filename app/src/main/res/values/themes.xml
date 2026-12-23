@@ -23,7 +23,7 @@
     <style name="AppTheme" parent="Base.AppTheme" />
 
     <!-- Splash screen theme -->
-    <style name="Theme.SplashScreen" parent="Theme.SplashScreen">
+    <style name="Theme.App.SplashScreen" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/unslop_bg</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animation</item>
         <item name="windowSplashScreenAnimationDuration">800</item>
