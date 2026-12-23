@@ -32,7 +32,15 @@ shell('cmd','uimode','night','yes')
 adb('install','-r','app/build/outputs/apk/debug/app-debug.apk')
 try:
  launch('com.xflasher.app')
- tap('About')
+ shot('home',4)
+ for attempt in range(3):
+  tap('About')
+  shot('about'+str(attempt),2)
+  try:
+   locate('Settings')
+   break
+  except ValueError:
+   if attempt == 2: raise
  tap('Settings')
  shot('settings')
  shell('input','swipe',320,1240,320,350,600)
