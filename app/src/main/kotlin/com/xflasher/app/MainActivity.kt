@@ -22,7 +22,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import com.google.android.material.navigation.NavigationBarView
+import com.google.android.material.bottomnavigation.BottomNavigationView
 
 import android.widget.Button
 import android.widget.CheckBox
@@ -173,8 +173,8 @@ class MainActivity : AppCompatActivity() {
         flashPartitionMenu = findViewById(R.id.flashPartitionMenu)
         flashAnyKernelMenu = findViewById(R.id.flashAnyKernelMenu)
 
-        // Setup Material 3 NavigationBarView
-        val bottomNav = findViewById<NavigationBarView>(R.id.bottomNavCard)
+        // Setup Material 3 BottomNavigationView
+        val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavCard)
         bottomNav.setOnItemSelectedListener { item ->
             when (item.itemId) {
                 R.id.navHome -> switchTab(0)
