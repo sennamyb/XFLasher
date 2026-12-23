@@ -1,6 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-  <style name="Base.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
-  </style>
+    <!-- Main theme - transparent status bar, Material 3 -->
+    <style name="Base.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
 
-  <style name="AppTheme" parent="Base.AppTheme" />
+        <!-- Custom colors -->
+        <item name="colorPrimary">@color/unslop_accent</item>
+        <item name="colorPrimaryContainer">@color/unslop_surface</item>
+        <item name="colorSecondary">@color/unslop_accent</item>
+        <item name="colorSurface">@color/unslop_surface</item>
+        <item name="colorBackground">@color/unslop_bg</item>
+        <item name="colorOnPrimary">@color/unslop_bg</item>
+        <item name="colorOnSurface">@color/unslop_text_primary</item>
+        <item name="colorOnBackground">@color/unslop_text_primary</item>
+        <item name="colorError">@color/unslop_error</item>
+    </style>
+
+    <style name="AppTheme" parent="Base.AppTheme" />
+
+    <!-- Splash screen theme -->
+    <style name="Theme.SplashScreen" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/unslop_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_animation</item>
+        <item name="windowSplashScreenAnimationDuration">800</item>
+        <item name="postSplashScreenTheme">@style/AppTheme</item>
+    </style>
 </resources>

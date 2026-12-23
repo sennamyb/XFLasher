@@ -22,6 +22,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import com.google.android.material.navigation.NavigationBarView
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -72,10 +73,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var flashPartitionMenu: LinearLayout
     private lateinit var flashAnyKernelMenu: LinearLayout
 
-    private lateinit var navHome: TextView
-    private lateinit var navFlash: TextView
-    private lateinit var navBackup: TextView
-    private lateinit var navAbout: TextView
+
 
     private lateinit var tvHeroDevice: TextView
     private lateinit var tvRootStatus: TextView
@@ -137,6 +135,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Install splash screen BEFORE super.onCreate
+        installSplashScreen()
+
         super.onCreate(savedInstanceState)
         // Crash handler para ver o erro no logcat
         Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
@@ -145,11 +146,8 @@ class MainActivity : AppCompatActivity() {
 
         Lang.init(this)
         supportActionBar?.hide()
-        try {
-            window.statusBarColor = ContextCompat.getColor(this, R.color.unslop_bg)
-        } catch (e: Exception) {
-            window.statusBarColor = android.graphics.Color.parseColor("#0A0A0F")
-        }
+        // Status bar is now transparent via theme, no need to set color here
+
         setContentView(R.layout.activity_main_unslop)
 
         scrollView = findViewById(R.id.scrollView)
@@ -177,10 +175,18 @@ class MainActivity : AppCompatActivity() {
         flashPartitionMenu = findViewById(R.id.flashPartitionMenu)
         flashAnyKernelMenu = findViewById(R.id.flashAnyKernelMenu)
 
-        navHome = findViewById(R.id.navHome)
-        navFlash = findViewById(R.id.navFlash)
-        navBackup = findViewById(R.id.navBackup)
-        navAbout = findViewById(R.id.navAbout)
+        // Setup Material 3 NavigationBarView
+        val bottomNav = findViewById<NavigationBarView>(R.id.bottomNavCard)
+        bottomNav.setOnItemSelectedListener { item ->
+            when (item.itemId) {
+                R.id.navHome -> switchTab(0)
+                R.id.navFlash -> switchTab(1)
+                R.id.navBackup -> switchTab(2)
+                R.id.navAbout -> switchTab(3)
+            }
+            true
+        }
+        bottomNav.menu.getItem(0).isChecked = true
 
         tvHeroDevice = findViewById(R.id.tvHeroDevice)
         tvRootStatus = findViewById(R.id.tvRootStatus)
@@ -219,10 +225,7 @@ class MainActivity : AppCompatActivity() {
         setupBackupPartitionCheckboxes()
         setupBackNavigation()
 
-        navHome.setOnClickListener { switchTab(0) }
-        navFlash.setOnClickListener { switchTab(1) }
-        navBackup.setOnClickListener { switchTab(2) }
-        navAbout.setOnClickListener { switchTab(3) }
+
 
         findViewById<Button>(R.id.btnGoPartitionMode).setOnClickListener { showFlashSubMenu(1) }
         findViewById<Button>(R.id.btnGoAnyKernelMode).setOnClickListener { showFlashSubMenu(2) }
@@ -290,10 +293,7 @@ class MainActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvTitleBackup).text = Lang.t("Backup Center", "Pusat Backup")
         findViewById<TextView>(R.id.tvTitleAbout).text = Lang.t("About XFLasher", "Tentang XFLasher")
 
-        navHome.text = Lang.t("Home", "Beranda")
-        navFlash.text = Lang.t("Flash", "Flash")
-        navBackup.text = Lang.t("Backup", "Backup")
-        navAbout.text = Lang.t("About", "Tentang")
+
 
         findViewById<TextView>(R.id.tvLblRootStatus).text = Lang.t("Root status", "Status Root")
         findViewById<TextView>(R.id.tvLblSlotStatus).text = Lang.t("Slot / Bootloader", "Slot / Bootloader")
@@ -859,14 +859,9 @@ class MainActivity : AppCompatActivity() {
         layoutBackup.visibility = if (index == 2) View.VISIBLE else View.GONE
         layoutAbout.visibility = if (index == 3) View.VISIBLE else View.GONE
 
-        val activeColor = ContextCompat.getColor(this, R.color.unslop_accent)
-        val inactiveColor = ContextCompat.getColor(this, R.color.unslop_text_secondary)
-        val textPrimary = ContextCompat.getColor(this, R.color.unslop_text_primary)
-
-        navHome.setTextColor(if (index == 0) textPrimary else inactiveColor)
-        navFlash.setTextColor(if (index == 1) textPrimary else inactiveColor)
-        navBackup.setTextColor(if (index == 2) textPrimary else inactiveColor)
-        navAbout.setTextColor(if (index == 3) textPrimary else inactiveColor)
+        // Update NavigationBarView selection
+        val bottomNav = findViewById<NavigationBarView>(R.id.bottomNavCard)
+        bottomNav.menu.getItem(index).isChecked = true
 
         if (index == 1) showFlashSubMenu(0)
         if (index == 2) refreshRecoveryAndBackups()
