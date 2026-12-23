@@ -3,7 +3,6 @@
     <!-- ============ UNSLOP COPY - SPECIFIC, NO HYPE ============ -->
 
     <!-- App identity -->
-    <string name="app_name">XFLasher</string>
     <string name="version_label">Version 1.9</string>
     <string name="open_beta_label">Open Beta</string>
 
