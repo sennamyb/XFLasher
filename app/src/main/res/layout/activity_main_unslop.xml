@@ -6,6 +6,24 @@
     android:background="@color/unslop_bg"
     android:fitsSystemWindows="true">
 
+    <!-- Glassmorphism overlay for Status Bar (top) -->
+    <View
+        android:id="@+id/statusBarGlassOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/glass_system_bar_overlay"
+        android:layout_gravity="top"
+        android:fitsSystemWindows="true" />
+
+    <!-- Glassmorphism overlay for Navigation Bar (bottom) -->
+    <View
+        android:id="@+id/navBarGlassOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/glass_nav_bar_overlay"
+        android:layout_gravity="bottom"
+        android:fitsSystemWindows="true" />
+
     <!-- ================= MAIN SCROLL CONTENT ================= -->
     <ScrollView
         android:id="@+id/scrollView"
@@ -349,7 +367,7 @@
                 <!-- Primary action -->
                 <Button
                     android:id="@+id/btnCheckRoot"
-                    style="@style/Unslop.Button.Primary"
+                    style="@style/GlassButton.Primary"
                     android:layout_width="match_parent"
                     android:layout_height="48dp"
                     android:layout_marginTop="12dp"
@@ -429,7 +447,7 @@
 
                             <Button
                                 android:id="@+id/btnGoPartitionMode"
-                                style="@style/Unslop.Button.Primary"
+                                style="@style/GlassButton.Primary"
                                 android:layout_width="match_parent"
                                 android:layout_height="44dp"
                                 android:layout_marginTop="12dp"
@@ -476,7 +494,7 @@
 
                             <Button
                                 android:id="@+id/btnGoAnyKernelMode"
-                                style="@style/Unslop.Button.Primary"
+                                style="@style/GlassButton.Primary"
                                 android:layout_width="match_parent"
                                 android:layout_height="44dp"
                                 android:layout_marginTop="12dp"
@@ -495,7 +513,7 @@
 
                     <Button
                         android:id="@+id/btnBackFromPartition"
-                        style="@style/Unslop.Button.Secondary"
+                        style="@style/GlassButton.Secondary"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
                         android:text="@string/back" />
@@ -547,7 +565,7 @@
 
                             <Button
                                 android:id="@+id/btnPickImg"
-                                style="@style/Unslop.Button.Primary"
+                                style="@style/GlassButton.Primary"
                                 android:layout_width="match_parent"
                                 android:layout_height="48dp"
                                 android:layout_marginTop="12dp"
@@ -555,7 +573,7 @@
 
                             <Button
                                 android:id="@+id/btnFlashImg"
-                                style="@style/Unslop.Button.Success"
+                                style="@style/GlassButton.Success"
                                 android:layout_width="match_parent"
                                 android:layout_height="48dp"
                                 android:layout_marginTop="8dp"
@@ -575,7 +593,7 @@
 
                     <Button
                         android:id="@+id/btnBackFromAnyKernel"
-                        style="@style/Unslop.Button.Secondary"
+                        style="@style/GlassButton.Secondary"
                         android:layout_width="wrap_content"
                         android:layout_height="40dp"
                         android:text="@string/back" />
@@ -627,7 +645,7 @@
 
                             <Button
                                 android:id="@+id/btnPickZip"
-                                style="@style/Unslop.Button.Primary"
+                                style="@style/GlassButton.Primary"
                                 android:layout_width="match_parent"
                                 android:layout_height="48dp"
                                 android:layout_marginTop="12dp"
@@ -635,7 +653,7 @@
 
                             <Button
                                 android:id="@+id/btnFlashZip"
-                                style="@style/Unslop.Button.Success"
+                                style="@style/GlassButton.Success"
                                 android:layout_width="match_parent"
                                 android:layout_height="48dp"
                                 android:layout_marginTop="8dp"
@@ -711,7 +729,7 @@
 
                         <Button
                             android:id="@+id/btnRefreshRecovery"
-                            style="@style/Unslop.Button.Primary"
+                            style="@style/GlassButton.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="44dp"
                             android:layout_marginTop="12dp"
@@ -762,7 +780,7 @@
 
                         <Button
                             android:id="@+id/btnCreateRecoveryBackup"
-                            style="@style/Unslop.Button.Primary"
+                            style="@style/GlassButton.Primary"
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
                             android:layout_marginTop="8dp"
@@ -1291,7 +1309,7 @@
 
                         <Button
                             android:id="@+id/btnExportDiagnostics"
-                            style="@style/Unslop.Button.Secondary"
+                            style="@style/GlassButton.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:text="@string/export_diagnostics" />
@@ -1339,7 +1357,7 @@
 
                         <Button
                             android:id="@+id/btnClearLog"
-                            style="@style/Unslop.Button.Secondary"
+                            style="@style/GlassButton.Secondary"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
@@ -1561,7 +1579,7 @@
 
         <Button
             android:id="@+id/btnTerminalDone"
-            style="@style/Unslop.Button.Secondary"
+            style="@style/GlassButton.Secondary"
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="12dp"
@@ -1570,7 +1588,7 @@
 
         <Button
             android:id="@+id/btnTerminalReboot"
-            style="@style/Unslop.Button.Success"
+            style="@style/GlassButton.Success"
             android:layout_width="match_parent"
             android:layout_height="54dp"
             android:layout_marginTop="8dp"

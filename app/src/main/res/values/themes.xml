@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Main theme - transparent status bar, Material 3 -->
+    <!-- Main theme - transparent status bar, Material 3 with glassmorphism -->
     <style name="Base.AppTheme" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+
+        <!-- Glassmorphism: semi-transparent surface for system bars blur -->
+        <item name="android:windowBackground">@color/unslop_bg</item>
+        <item name="android:windowIsTranslucent">false</item>
 
         <!-- Custom colors -->
         <item name="colorPrimary">@color/unslop_accent</item>
@@ -18,6 +22,43 @@
         <item name="colorOnSurface">@color/unslop_text_primary</item>
         <item name="colorOnBackground">@color/unslop_text_primary</item>
         <item name="colorError">@color/unslop_error</item>
+
+        <!-- Glass button style -->
+        <item name="materialButtonStyle">@style/GlassButton</item>
+    </style>
+
+    <style name="AppTheme" parent="Base.AppTheme" />
+
+    <!-- Glass button style with frosted glass effect -->
+    <style name="GlassButton" parent="Widget.Material3.Button.ElevatedButton">
+        <item name="android:background">@drawable/glass_button_bg</item>
+        <item name="android:textColor">@color/unslop_text_primary</item>
+        <item name="cornerRadius">@dimen/unslop_radius_control</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="elevation">2dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <!-- Glass button variants -->
+    <style name="GlassButton.Primary" parent="GlassButton">
+        <item name="android:background">@drawable/glass_button_bg_primary</item>
+        <item name="android:textColor">@color/unslop_bg</item>
+    </style>
+
+    <style name="GlassButton.Secondary" parent="GlassButton">
+        <item name="android:background">@drawable/glass_button_bg_secondary</item>
+        <item name="android:textColor">@color/unslop_text_primary</item>
+    </style>
+
+    <style name="GlassButton.Success" parent="GlassButton">
+        <item name="android:background">@drawable/glass_button_bg_success</item>
+        <item name="android:textColor">@color/unslop_text_primary</item>
+    </style>
+
+    <style name="GlassButton.Danger" parent="GlassButton">
+        <item name="android:background">@drawable/glass_button_bg_danger</item>
+        <item name="android:textColor">@color/unslop_text_primary</item>
     </style>
 
     <style name="AppTheme" parent="Base.AppTheme" />
