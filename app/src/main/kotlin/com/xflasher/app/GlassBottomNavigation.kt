@@ -7,19 +7,16 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.*
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
@@ -28,10 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
+import com.kyant.backdrop.Backdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.FlashOn
@@ -43,7 +40,7 @@ private data class NavItem(val label: String, val icon: androidx.compose.ui.grap
 @Composable
 internal fun GlassBottomNavigation(
     selectedIndex: Int,
-    hazeState: HazeState?,
+    backdrop: Backdrop?,
     onSelected: (Int) -> Unit,
 ) {
     val items = listOf(
@@ -58,28 +55,27 @@ internal fun GlassBottomNavigation(
     val pressed = if (dragTab >= 0) dragTab else held
     val haptics = LocalHapticFeedback.current
     val lift = animateFloatAsState(
-        if (hazeState != null && pressed >= 0) 1f else 0f, spring(0.66f, 250f), label = "Glass lift"
-    )
-    val rim = Brush.verticalGradient(
-        listOf(Color(0x72FFFFFF), Color(0x19FFFFFF), Color(0x45FFFFFF))
+        if (backdrop != null && pressed >= 0) 1f else 0f, spring(0.66f, 250f), label = "Glass lift"
     )
     BoxWithConstraints(
         Modifier.padding(start = 19.dp, end = 19.dp, bottom = 6.dp)
             .widthIn(max = 480.dp).fillMaxWidth()
     ) {
-        val surface = Modifier.matchParentSize().shadow(10.dp, CircleShape).clip(CircleShape)
-        if (hazeState == null) {
-            Box(surface.background(Color(0xFF1A1A22)))
+        val surface = Modifier.matchParentSize()
+        if (backdrop == null) {
+            Box(surface.shadow(10.dp, CircleShape).background(Color(0xFF1A1A22), CircleShape))
         } else {
-            Box(
-                surface.border(0.5.dp, rim, CircleShape)
-                    .glassLens()
-                    .hazeEffect(hazeState, style = HazeStyle(
-                        backgroundColor = Color(0xFF121212),
-                        tint = HazeTint(Color(0x80121824)),
-                        blurRadius = 10.dp,
-                    ))
-            )
+            Box(surface.drawBackdrop(
+                backdrop = backdrop,
+                shape = { CircleShape },
+                effects = {
+                    blur(8.dp.toPx())
+                    lens(24.dp.toPx(), 24.dp.toPx(), depthEffect = true)
+                },
+                onDrawSurface = {
+                    drawRect(if (Build.VERSION.SDK_INT >= 31) Color(0x66121212) else Color(0xE6121212))
+                },
+            ))
         }
         val width = (maxWidth - 8.dp) / items.size
         val position = animateDpAsState(
@@ -92,18 +88,19 @@ internal fun GlassBottomNavigation(
                 scaleX = 1f + lift.value * 0.10f
                 scaleY = 1f + lift.value * 9.dp.toPx() / size.height.coerceAtLeast(1f)
             }
-        val indicator = if (hazeState == null) Color(0xFF254779) else Color.White.copy(alpha = 0.17f)
-        Box(pill.background(indicator, CircleShape))
-        if (hazeState != null && pressed >= 0) {
-            Box(
-                pill
-                    .clip(CircleShape).border(1.dp, rim, CircleShape)
-                    .glassLens()
-                    .hazeEffect(hazeState, style = HazeStyle(
-                        backgroundColor = Color(0xFF121212),
-                        tint = HazeTint(Color(0x44121212)), blurRadius = 3.dp,
-                    ))
-            )
+        if (backdrop != null && pressed >= 0) {
+            Box(pill.drawBackdrop(
+                backdrop = backdrop,
+                shape = { CircleShape },
+                effects = {
+                    blur(3.dp.toPx())
+                    lens(12.dp.toPx(), 14.dp.toPx(), chromaticAberration = true)
+                },
+                onDrawSurface = { drawRect(Color(0x33FFFFFF)) },
+            ))
+        } else {
+            val indicator = if (backdrop == null) Color(0xFF254779) else Color.White.copy(alpha = 0.14f)
+            Box(pill.background(indicator, CircleShape))
         }
         val direction = androidx.compose.ui.platform.LocalLayoutDirection.current
         val select by rememberUpdatedState(onSelected)
@@ -152,34 +149,5 @@ internal fun GlassBottomNavigation(
                 }
             }
         }
-    }
-}
-
-// Only the backdrop is refracted. Labels and icons stay sharp.
-@Composable
-private fun Modifier.glassLens(): Modifier {
-    if (Build.VERSION.SDK_INT < 33) return this
-    val shader = remember {
-        android.graphics.RuntimeShader("""
-            uniform shader source;
-            uniform float2 bounds;
-            half4 main(float2 p) {
-                float radius = bounds.y * 0.5;
-                float2 center = float2(clamp(p.x, radius, max(radius, bounds.x - radius)), radius);
-                float2 delta = p - center;
-                float distanceToEdge = radius - length(delta);
-                float edge = 1.0 - smoothstep(0.0, radius * 0.75, distanceToEdge);
-                float2 normal = delta / max(length(delta), 0.001);
-                float2 samplePoint = p - normal * radius * 0.42 * edge * edge;
-                half4 color = source.eval(samplePoint);
-                float light = abs(dot(normal, float2(0.45, -0.89)));
-                return half4(color.rgb + half3(0.16 * edge * light * light), color.a);
-            }
-        """.trimIndent())
-    }
-    return graphicsLayer {
-        shader.setFloatUniform("bounds", size.width, size.height)
-        renderEffect = android.graphics.RenderEffect
-            .createRuntimeShaderEffect(shader, "source").asComposeRenderEffect()
     }
 }

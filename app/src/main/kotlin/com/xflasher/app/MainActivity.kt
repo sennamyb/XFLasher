@@ -50,8 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.viewinterop.AndroidView
-import dev.chrisbanes.haze.hazeSource
-import dev.chrisbanes.haze.HazeState
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.google.android.material.card.MaterialCardView
 import java.io.File
 import java.text.SimpleDateFormat
@@ -167,14 +167,14 @@ class MainActivity : AppCompatActivity() {
         val composeRoot = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                val navHazeState = if (glassEnabled && composeNavVisible) {
-                    androidx.compose.runtime.remember { HazeState() }
+                val navBackdrop = if (glassEnabled && composeNavVisible) {
+                    rememberLayerBackdrop()
                 } else null
                 Box(Modifier.fillMaxSize()) {
                     AndroidView(
                         factory = { legacyLayout },
                         modifier = Modifier.fillMaxSize().then(
-                            if (navHazeState != null) Modifier.hazeSource(navHazeState) else Modifier
+                            if (navBackdrop != null) Modifier.layerBackdrop(navBackdrop) else Modifier
                         ),
                     )
                     AnimatedVisibility(
@@ -185,7 +185,7 @@ class MainActivity : AppCompatActivity() {
                     ) {
                         GlassBottomNavigation(
                             selectedIndex = currentTab,
-                            hazeState = navHazeState,
+                            backdrop = navBackdrop,
                             onSelected = ::switchTab,
                         )
                     }
