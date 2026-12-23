@@ -857,8 +857,8 @@ class MainActivity : AppCompatActivity() {
         layoutBackup.visibility = if (index == 2) View.VISIBLE else View.GONE
         layoutAbout.visibility = if (index == 3) View.VISIBLE else View.GONE
 
-        // Update NavigationBarView selection
-        val bottomNav = findViewById<NavigationBarView>(R.id.bottomNavCard)
+        // Update BottomNavigationView selection
+        val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavCard)
         bottomNav.menu.getItem(index).isChecked = true
 
         if (index == 1) showFlashSubMenu(0)
