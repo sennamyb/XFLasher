@@ -61,8 +61,6 @@
         <item name="android:textColor">@color/unslop_text_primary</item>
     </style>
 
-    <style name="AppTheme" parent="Base.AppTheme" />
-
     <!-- Splash screen theme -->
     <style name="Theme.App.SplashScreen" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/unslop_bg</item>
