@@ -12,7 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="110dp"
+        android:paddingBottom="94dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -1379,7 +1379,7 @@
             android:textStyle="bold" />
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- ================= MATERIAL 3 BOTTOM NAVIGATION ================= -->
+
     <!-- ================= FULLSCREEN TERMINAL VIEW ================= -->
     <LinearLayout
         android:id="@+id/layoutTerminal"

@@ -168,7 +168,7 @@ class MainActivity : AppCompatActivity() {
         val composeRoot = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
-                val navBackdrop = if (glassEnabled && composeNavVisible) {
+                val navBackdrop = if (glassEnabled && composeNavVisible && Build.VERSION.SDK_INT >= 31) {
                     rememberLayerBackdrop()
                 } else null
                 Box(Modifier.fillMaxSize()) {
@@ -694,7 +694,7 @@ class MainActivity : AppCompatActivity() {
                     var checked by androidx.compose.runtime.remember {
                         mutableStateOf(prefs.getBoolean(prefKey, defaultVal))
                     }
-                    GlassToggle(Lang.t(enTitle, idTitle), checked, glassEnabled) { value ->
+                    GlassToggle(Lang.t(enTitle, idTitle), checked, glassEnabled && Build.VERSION.SDK_INT >= 31) { value ->
                         checked = value
                         prefs.edit().putBoolean(prefKey, value).apply()
                         if (prefKey == glassKey) glassEnabled = value
@@ -833,18 +833,14 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = (14 * dp).toInt() }
         }
 
-        val btnClose = TextView(this).apply {
-            text = Lang.t("Done", "Selesai")
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            setTypeface(typeface, Typeface.BOLD)
-            background = GradientDrawable().apply {
-                setColor(Color.parseColor("#2563EB"))
-                cornerRadius = 14f * dp
+        val btnClose = ComposeView(this).apply {
+            setViewTreeLifecycleOwner(this@MainActivity)
+            setViewTreeSavedStateRegistryOwner(this@MainActivity)
+            setContent {
+                SettingsDoneButton(glassEnabled && Build.VERSION.SDK_INT >= 31) { performClick() }
             }
-            setPadding((20 * dp).toInt(), (10 * dp).toInt(), (20 * dp).toInt(), (10 * dp).toInt())
         }
-        footer.addView(btnClose)
+        footer.addView(btnClose, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         container.addView(footer)
 
         val dialog = AlertDialog.Builder(this, android.R.style.Theme_Translucent_NoTitleBar)
