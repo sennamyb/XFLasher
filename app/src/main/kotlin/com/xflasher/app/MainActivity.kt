@@ -29,7 +29,8 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.RadioButton
 import android.widget.ScrollView
-import android.widget.Switch
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -686,25 +687,30 @@ class MainActivity : AppCompatActivity() {
                 setPadding(0, (2 * dp).toInt(), 0, 0)
             })
 
-            val sw = Switch(this).apply {
-                contentDescription = Lang.t(enTitle, idTitle)
-                isChecked = prefs.getBoolean(prefKey, defaultVal)
-                buttonTintList = ColorStateList.valueOf(Color.parseColor("#3B82F6"))
-                setOnCheckedChangeListener { _, isChecked ->
-                    prefs.edit().putBoolean(prefKey, isChecked).apply()
-                    if (prefKey == glassKey) glassEnabled = isChecked
+            val sw = ComposeView(this).apply {
+                setViewTreeLifecycleOwner(this@MainActivity)
+                setViewTreeSavedStateRegistryOwner(this@MainActivity)
+                setContent {
+                    var checked by androidx.compose.runtime.remember {
+                        mutableStateOf(prefs.getBoolean(prefKey, defaultVal))
+                    }
+                    GlassToggle(Lang.t(enTitle, idTitle), checked, glassEnabled) { value ->
+                        checked = value
+                        prefs.edit().putBoolean(prefKey, value).apply()
+                        if (prefKey == glassKey) glassEnabled = value
+                    }
                 }
             }
 
             row.addView(texts)
-            row.addView(sw)
+            row.addView(sw, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             container.addView(row)
         }
 
         addSwitchRow(
             "Liquid Glass", "Liquid Glass",
-            "Blur the background behind the navigation bar. Turn off for a solid bar.",
-            "Buramkan latar bilah navigasi. Matikan untuk bilah solid.",
+            "Use glass effects on the navigation bar and switches.",
+            "Gunakan efek kaca pada bilah navigasi dan sakelar.",
             glassKey, true
         )
         addSwitchRow(
