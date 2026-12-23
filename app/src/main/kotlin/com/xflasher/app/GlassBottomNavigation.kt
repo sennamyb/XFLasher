@@ -43,7 +43,7 @@ private data class NavItem(val label: String, val icon: androidx.compose.ui.grap
 @Composable
 internal fun GlassBottomNavigation(
     selectedIndex: Int,
-    hazeState: HazeState,
+    hazeState: HazeState?,
     onSelected: (Int) -> Unit,
 ) {
     val items = listOf(
@@ -58,7 +58,7 @@ internal fun GlassBottomNavigation(
     val pressed = if (dragTab >= 0) dragTab else held
     val haptics = LocalHapticFeedback.current
     val lift = animateFloatAsState(
-        if (pressed >= 0) 1f else 0f, spring(0.66f, 250f), label = "Glass lift"
+        if (hazeState != null && pressed >= 0) 1f else 0f, spring(0.66f, 250f), label = "Glass lift"
     )
     val rim = Brush.verticalGradient(
         listOf(Color(0x72FFFFFF), Color(0x19FFFFFF), Color(0x45FFFFFF))
@@ -67,16 +67,20 @@ internal fun GlassBottomNavigation(
         Modifier.padding(start = 19.dp, end = 19.dp, bottom = 6.dp)
             .widthIn(max = 480.dp).fillMaxWidth()
     ) {
-        Box(
-            Modifier.matchParentSize().shadow(10.dp, CircleShape)
-                .clip(CircleShape).border(0.5.dp, rim, CircleShape)
-                .glassLens()
-                .hazeEffect(hazeState, style = HazeStyle(
-                    backgroundColor = Color(0xFF121212),
-                    tint = HazeTint(Color(0x66121212)),
-                    blurRadius = 8.dp,
-                ))
-        )
+        val surface = Modifier.matchParentSize().shadow(10.dp, CircleShape).clip(CircleShape)
+        if (hazeState == null) {
+            Box(surface.background(Color(0xFF1A1A22)))
+        } else {
+            Box(
+                surface.border(0.5.dp, rim, CircleShape)
+                    .glassLens()
+                    .hazeEffect(hazeState, style = HazeStyle(
+                        backgroundColor = Color(0xFF121212),
+                        tint = HazeTint(Color(0x80121824)),
+                        blurRadius = 10.dp,
+                    ))
+            )
+        }
         val width = (maxWidth - 8.dp) / items.size
         val position = animateDpAsState(
             width * (if (pressed >= 0) pressed else selectedIndex),
@@ -88,8 +92,9 @@ internal fun GlassBottomNavigation(
                 scaleX = 1f + lift.value * 0.10f
                 scaleY = 1f + lift.value * 9.dp.toPx() / size.height.coerceAtLeast(1f)
             }
-        Box(pill.background(Color.White.copy(alpha = 0.14f), CircleShape))
-        if (pressed >= 0) {
+        val indicator = if (hazeState == null) Color(0xFF254779) else Color.White.copy(alpha = 0.17f)
+        Box(pill.background(indicator, CircleShape))
+        if (hazeState != null && pressed >= 0) {
             Box(
                 pill
                     .clip(CircleShape).border(1.dp, rim, CircleShape)
@@ -121,8 +126,9 @@ internal fun GlassBottomNavigation(
         ) {
             items.forEachIndexed { index, item ->
                 val selected = selectedIndex == index
-                val tint = if (selected) Color.White else Color.White.copy(alpha = 0.65f)
-                val zoom = animateFloatAsState(if (selected) 1.08f else 1f, label = "Icon")
+                val highlighted = if (pressed >= 0) pressed == index else selected
+                val tint = if (highlighted) Color.White else Color.White.copy(alpha = 0.74f)
+                val zoom = animateFloatAsState(if (highlighted) 1.08f else 1f, label = "Icon")
                 Column(
                     Modifier.weight(1f).clip(CircleShape)
                         .selectable(

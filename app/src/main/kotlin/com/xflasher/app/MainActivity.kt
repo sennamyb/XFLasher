@@ -118,7 +118,8 @@ class MainActivity : AppCompatActivity() {
     private var currentTab by mutableIntStateOf(0)
     private var isBusyNow: Boolean = false
     private var composeNavVisible by mutableStateOf(true)
-    private val navHazeState = HazeState()
+    private val glassKey = "liquid_glass"
+    private var glassEnabled by mutableStateOf(true)
 
     private var currentRecoveryInfo: RecoveryInfo? = null
     private val backupPartitionChecks = mutableMapOf<String, CheckBox>()
@@ -158,6 +159,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         Lang.init(this)
+        glassEnabled = getSharedPreferences("xflasher_prefs", MODE_PRIVATE).getBoolean(glassKey, true)
         supportActionBar?.hide()
         // Status bar is now transparent via theme, no need to set color here
 
@@ -165,10 +167,15 @@ class MainActivity : AppCompatActivity() {
         val composeRoot = ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
+                val navHazeState = if (glassEnabled && composeNavVisible) {
+                    androidx.compose.runtime.remember { HazeState() }
+                } else null
                 Box(Modifier.fillMaxSize()) {
                     AndroidView(
                         factory = { legacyLayout },
-                        modifier = Modifier.fillMaxSize().hazeSource(navHazeState),
+                        modifier = Modifier.fillMaxSize().then(
+                            if (navHazeState != null) Modifier.hazeSource(navHazeState) else Modifier
+                        ),
                     )
                     AnimatedVisibility(
                         visible = composeNavVisible,
@@ -187,10 +194,7 @@ class MainActivity : AppCompatActivity() {
         }
         setContentView(composeRoot)
 
-        // Liquid Glass: true blur behind system bars (Android 12+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            window.setBackgroundBlurRadius(20)
-            // Optional: also blur behind status/nav bars specifically
             val decorView = window.decorView
             decorView.setSystemUiVisibility(
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE
@@ -683,10 +687,12 @@ class MainActivity : AppCompatActivity() {
             })
 
             val sw = Switch(this).apply {
+                contentDescription = Lang.t(enTitle, idTitle)
                 isChecked = prefs.getBoolean(prefKey, defaultVal)
                 buttonTintList = ColorStateList.valueOf(Color.parseColor("#3B82F6"))
                 setOnCheckedChangeListener { _, isChecked ->
                     prefs.edit().putBoolean(prefKey, isChecked).apply()
+                    if (prefKey == glassKey) glassEnabled = isChecked
                 }
             }
 
@@ -695,6 +701,12 @@ class MainActivity : AppCompatActivity() {
             container.addView(row)
         }
 
+        addSwitchRow(
+            "Liquid Glass", "Liquid Glass",
+            "Blur the background behind the navigation bar. Turn off for a solid bar.",
+            "Buramkan latar bilah navigasi. Matikan untuk bilah solid.",
+            glassKey, true
+        )
         addSwitchRow(
             "Keep Screen On While Flashing", "Layar Tetap Menyala Saat Flash",
             "Keep display awake during flashing", "Layar tetap menyala selama proses flashing",
