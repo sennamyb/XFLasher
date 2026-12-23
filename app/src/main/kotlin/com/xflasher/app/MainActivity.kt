@@ -5,8 +5,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -15,7 +13,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -44,16 +41,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.key
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.viewinterop.AndroidView
@@ -122,16 +115,10 @@ class MainActivity : AppCompatActivity() {
     private var selectedImgFile: File? = null
     private var selectedZipFile: File? = null
     private var selectedPartitionName: String = ""
-    private var currentTab: Int = 0
+    private var currentTab by mutableIntStateOf(0)
     private var isBusyNow: Boolean = false
-    private var composeSelectedTab by mutableIntStateOf(0)
-    private var composeNavVisible by androidx.compose.runtime.mutableStateOf(true)
-    private var backdropBitmapState by mutableStateOf<Bitmap?>(null)
-    private var backdropFrame by mutableIntStateOf(0)
+    private var composeNavVisible by mutableStateOf(true)
     private val navHazeState = HazeState()
-    private var backdropBitmap: Bitmap? = null
-    private var backdropCaptureTask: Runnable? = null
-    private var lastBackdropCaptureUptime = 0L
 
     private var currentRecoveryInfo: RecoveryInfo? = null
     private val backupPartitionChecks = mutableMapOf<String, CheckBox>()
@@ -179,26 +166,9 @@ class MainActivity : AppCompatActivity() {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
             setContent {
                 Box(Modifier.fillMaxSize()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .hazeSource(navHazeState),
-                    ) {
-                        val frame = backdropFrame
-                        key(frame) {
-                            backdropBitmapState?.let { bitmap ->
-                                Image(
-                                    bitmap = bitmap.asImageBitmap(),
-                                    contentDescription = null,
-                                    contentScale = ContentScale.FillBounds,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            }
-                        }
-                    }
                     AndroidView(
                         factory = { legacyLayout },
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().hazeSource(navHazeState),
                     )
                     AnimatedVisibility(
                         visible = composeNavVisible,
@@ -207,7 +177,7 @@ class MainActivity : AppCompatActivity() {
                             .navigationBarsPadding(),
                     ) {
                         GlassBottomNavigation(
-                            selectedIndex = composeSelectedTab,
+                            selectedIndex = currentTab,
                             hazeState = navHazeState,
                             onSelected = ::switchTab,
                         )
@@ -253,9 +223,6 @@ class MainActivity : AppCompatActivity() {
         flashPartitionMenu = legacyView(R.id.flashPartitionMenu)
         flashAnyKernelMenu = legacyView(R.id.flashAnyKernelMenu)
 
-        scrollView.setOnScrollChangeListener { _, _, _, _, _ -> scheduleBackdropCapture() }
-        legacyLayout.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scheduleBackdropCapture() }
-        scrollView.post { scheduleBackdropCapture() }
 
         tvHeroDevice = legacyView(R.id.tvHeroDevice)
         tvRootStatus = legacyView(R.id.tvRootStatus)
@@ -928,8 +895,6 @@ class MainActivity : AppCompatActivity() {
         layoutBackup.visibility = if (index == 2) View.VISIBLE else View.GONE
         layoutAbout.visibility = if (index == 3) View.VISIBLE else View.GONE
 
-        composeSelectedTab = index
-        scheduleBackdropCapture()
 
         if (index == 1) showFlashSubMenu(0)
         if (index == 2) refreshRecoveryAndBackups()
@@ -943,40 +908,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun setBottomNavigationVisible(visible: Boolean) {
         composeNavVisible = visible
-        if (visible) scheduleBackdropCapture()
     }
 
     private fun <T : View> legacyView(id: Int): T = legacyLayout.findViewById(id)
-
-    override fun onDestroy() {
-        backdropCaptureTask?.let(mainHandler::removeCallbacks)
-        backdropBitmap?.recycle()
-        backdropBitmap = null
-        super.onDestroy()
-    }
-
-    private fun scheduleBackdropCapture() {
-        if (!::scrollView.isInitialized) return
-        if (backdropCaptureTask != null) return
-        val delay = (90L - (SystemClock.uptimeMillis() - lastBackdropCaptureUptime)).coerceAtLeast(0L)
-        backdropCaptureTask = Runnable {
-            backdropCaptureTask = null
-            captureBackdrop()
-            lastBackdropCaptureUptime = SystemClock.uptimeMillis()
-        }.also { mainHandler.postDelayed(it, delay) }
-    }
-
-    private fun captureBackdrop() {
-        if (!::legacyLayout.isInitialized || legacyLayout.width <= 0 || legacyLayout.height <= 0) return
-        val width = legacyLayout.width
-        val height = legacyLayout.height
-        val bitmap = backdropBitmap?.takeIf { it.width == width && it.height == height }
-            ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { backdropBitmap = it }
-        bitmap.eraseColor(Color.TRANSPARENT)
-        legacyLayout.draw(Canvas(bitmap))
-        backdropBitmapState = bitmap
-        backdropFrame++
-    }
 
     private fun refreshRecoveryAndBackups() {
         tvRecoveryInfo.text = Lang.t("Detecting custom recovery...", "Mendeteksi custom recovery...")
@@ -998,7 +932,6 @@ class MainActivity : AppCompatActivity() {
                     "${Lang.t("Path", "Lokasi")}     : ${info.baseDir}/"
                 }
                 renderBackupList(backups)
-                scheduleBackdropCapture()
             }
         }
     }
@@ -2549,6 +2482,5 @@ class MainActivity : AppCompatActivity() {
 
     private fun appendLog(msg: String) {
         tvLog.append("$msg\n")
-        scheduleBackdropCapture()
     }
 }
