@@ -1,0 +1,41 @@
+name: Glass UI check
+on:
+  push:
+    branches: [validate-glass-106]
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: |
+          sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
+          sudo chmod 666 /dev/kvm
+          mkdir shots
+          curl -fsSL https://raw.githubusercontent.com/Kyant0/AndroidLiquidGlass/896a94a3ade1cc1a940b92365f942a34971fecda/catalog/release/catalog-release.apk -o catalog.apk
+          sh gradlew assembleDebug --max-workers=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XFLasher-debug
+          path: app/build/outputs/apk/debug/app-debug.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_5
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: python3 visual.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
