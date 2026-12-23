@@ -66,11 +66,6 @@ jobs:
         env:
           GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.daemon=false"
 
-      - name: Build Release APK
-        run: ./gradlew assembleRelease
-        env:
-          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.daemon=false"
-
       - name: Upload Debug APK
         uses: actions/upload-artifact@v4
         with:
@@ -78,7 +73,14 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
 
+      - name: Build Release APK (optional - fails without keystore)
+        run: ./gradlew assembleRelease
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx3g -Dorg.gradle.daemon=false"
+        continue-on-error: true
+
       - name: Upload Release APK
+        if: success() && hashFiles('app/build/outputs/apk/release/app-release.apk') != ''
         uses: actions/upload-artifact@v4
         with:
           name: XFLasher-release
@@ -90,7 +92,9 @@ jobs:
         run: |
           mkdir -p release-apks
           cp app/build/outputs/apk/debug/app-debug.apk release-apks/XFLasher-v${{ github.event.release.tag_name }}-debug.apk
-          cp app/build/outputs/apk/release/app-release.apk release-apks/XFLasher-v${{ github.event.release.tag_name }}-release.apk
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk release-apks/XFLasher-v${{ github.event.release.tag_name }}-release.apk
+          fi
 
       - name: Upload to Release
         if: github.event_name == 'release'
