@@ -25,4 +25,9 @@
     <color name="unslop_error">#DC2626</color>
     <color name="unslop_error_bg">#2A0F12</color>
 
+    <!-- Nav (referenced by res/color/unslop_nav_*_tint.xml selectors) -->
+    <color name="unslop_nav_icon_tint">#6E6E80</color>
+    <color name="unslop_nav_icon_tint_selected">#3B82F6</color>
+    <color name="unslop_nav_text_tint">#6E6E80</color>
+    <color name="unslop_nav_text_tint_selected">#3B82F6</color>
 </resources>
