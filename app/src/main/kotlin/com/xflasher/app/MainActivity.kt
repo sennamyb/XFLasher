@@ -148,6 +148,18 @@ class MainActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_main_unslop)
 
+        // Liquid Glass: true blur behind system bars (Android 12+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            window.setBackgroundBlurRadius(20)
+            // Optional: also blur behind status/nav bars specifically
+            val decorView = window.decorView
+            decorView.setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+            )
+        }
+
         scrollView = findViewById(R.id.scrollView)
         bottomNavCard = findViewById(R.id.bottomNavCard)
         layoutTerminal = findViewById(R.id.layoutTerminal)

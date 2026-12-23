@@ -8,9 +8,9 @@
         <item name="android:windowLightNavigationBar">true</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
 
-        <!-- Glassmorphism: semi-transparent surface for system bars blur -->
+        <!-- Glassmorphism: true liquid glass blur behind system bars (Android 12+) -->
         <item name="android:windowBackground">@color/unslop_bg</item>
-        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowIsTranslucent">true</item>
 
         <!-- Custom colors -->
         <item name="colorPrimary">@color/unslop_accent</item>
