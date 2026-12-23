@@ -46,8 +46,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
-                    
                     >
 
                     <LinearLayout
@@ -114,7 +112,6 @@
                         app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                         app:cardCornerRadius="@dimen/unslop_radius_card"
-                        app:cardElevation="2dp"
                         
                         >
 
@@ -153,7 +150,6 @@
                         app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                         app:cardCornerRadius="@dimen/unslop_radius_card"
-                        app:cardElevation="2dp"
                         
                         >
 
@@ -193,7 +189,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -404,7 +399,6 @@
                         app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                         app:cardCornerRadius="@dimen/unslop_radius_card"
-                        app:cardElevation="2dp"
                         
                         >
 
@@ -452,7 +446,6 @@
                         app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                         app:cardCornerRadius="@dimen/unslop_radius_card"
-                        app:cardElevation="2dp"
                         
                         >
 
@@ -513,7 +506,6 @@
                         app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                         app:cardCornerRadius="@dimen/unslop_radius_card"
-                        app:cardElevation="2dp"
                         
                         >
 
@@ -594,7 +586,6 @@
                         app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                         app:cardCornerRadius="@dimen/unslop_radius_card"
-                        app:cardElevation="2dp"
                         
                         >
 
@@ -679,7 +670,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -735,7 +725,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -787,7 +776,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -841,7 +829,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -905,7 +892,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -1101,7 +1087,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -1174,7 +1159,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -1295,7 +1279,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -1322,7 +1305,6 @@
                     app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
                     app:cardCornerRadius="@dimen/unslop_radius_card"
-                    app:cardElevation="2dp"
                     
                     >
 
@@ -1465,8 +1447,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             app:cardBackgroundColor="@color/unslop_surface_raised"
+                    app:cardElevation="2dp"
             app:cardCornerRadius="20dp"
-            app:cardElevation="2dp"
             
             >
 
@@ -1518,7 +1500,6 @@
             app:cardBackgroundColor="@color/unslop_surface"
                     app:cardElevation="2dp"
             app:cardCornerRadius="18dp"
-            app:cardElevation="2dp"
             
             >
 
