@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -13,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
@@ -22,8 +25,6 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import com.google.android.material.bottomnavigation.BottomNavigationView
-
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -39,6 +40,25 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.key
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.viewinterop.AndroidView
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.HazeState
 import com.google.android.material.card.MaterialCardView
 import java.io.File
 import java.text.SimpleDateFormat
@@ -49,8 +69,8 @@ import kotlin.concurrent.thread
 
 class MainActivity : AppCompatActivity() {
 
+    private lateinit var legacyLayout: View
     private lateinit var scrollView: ScrollView
-    private lateinit var bottomNavCard: View
     private lateinit var layoutTerminal: LinearLayout
     private lateinit var tvTerminalDot: TextView
     private lateinit var tvTerminalTargetBadge: TextView
@@ -104,6 +124,14 @@ class MainActivity : AppCompatActivity() {
     private var selectedPartitionName: String = ""
     private var currentTab: Int = 0
     private var isBusyNow: Boolean = false
+    private var composeSelectedTab by mutableIntStateOf(0)
+    private var composeNavVisible by androidx.compose.runtime.mutableStateOf(true)
+    private var backdropBitmapState by mutableStateOf<Bitmap?>(null)
+    private var backdropFrame by mutableIntStateOf(0)
+    private val navHazeState = HazeState()
+    private var backdropBitmap: Bitmap? = null
+    private var backdropCaptureTask: Runnable? = null
+    private var lastBackdropCaptureUptime = 0L
 
     private var currentRecoveryInfo: RecoveryInfo? = null
     private val backupPartitionChecks = mutableMapOf<String, CheckBox>()
@@ -146,7 +174,48 @@ class MainActivity : AppCompatActivity() {
         supportActionBar?.hide()
         // Status bar is now transparent via theme, no need to set color here
 
-        setContentView(R.layout.activity_main_unslop)
+        legacyLayout = layoutInflater.inflate(R.layout.activity_main_unslop, null, false)
+        val composeRoot = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            setContent {
+                Box(Modifier.fillMaxSize()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .hazeSource(navHazeState),
+                    ) {
+                        val frame = backdropFrame
+                        key(frame) {
+                            backdropBitmapState?.let { bitmap ->
+                                Image(
+                                    bitmap = bitmap.asImageBitmap(),
+                                    contentDescription = null,
+                                    contentScale = ContentScale.FillBounds,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        }
+                    }
+                    AndroidView(
+                        factory = { legacyLayout },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    AnimatedVisibility(
+                        visible = composeNavVisible,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .navigationBarsPadding(),
+                    ) {
+                        GlassBottomNavigation(
+                            selectedIndex = composeSelectedTab,
+                            hazeState = navHazeState,
+                            onSelected = ::switchTab,
+                        )
+                    }
+                }
+            }
+        }
+        setContentView(composeRoot)
 
         // Liquid Glass: true blur behind system bars (Android 12+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -160,66 +229,56 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        scrollView = findViewById(R.id.scrollView)
-        bottomNavCard = findViewById(R.id.bottomNavCard)
-        layoutTerminal = findViewById(R.id.layoutTerminal)
-        tvTerminalDot = findViewById(R.id.tvTerminalDot)
-        tvTerminalTargetBadge = findViewById(R.id.tvTerminalTargetBadge)
-        cardTerminalAnim = findViewById(R.id.cardTerminalAnim)
-        tvCuteMascot = findViewById(R.id.tvCuteMascot)
-        tvCuteAnim = findViewById(R.id.tvCuteAnim)
-        pbTerminal = findViewById(R.id.pbTerminal)
-        tvTerminalLog = findViewById(R.id.tvTerminalLog)
-        terminalScroll = findViewById(R.id.terminalScroll)
-        btnTerminalDone = findViewById(R.id.btnTerminalDone)
-        btnTerminalReboot = findViewById(R.id.btnTerminalReboot)
-        btnCopyTerminal = findViewById(R.id.btnCopyTerminal)
-        tvLangSwitch = findViewById(R.id.tvLangSwitch)
+        scrollView = legacyView(R.id.scrollView)
+        layoutTerminal = legacyView(R.id.layoutTerminal)
+        tvTerminalDot = legacyView(R.id.tvTerminalDot)
+        tvTerminalTargetBadge = legacyView(R.id.tvTerminalTargetBadge)
+        cardTerminalAnim = legacyView(R.id.cardTerminalAnim)
+        tvCuteMascot = legacyView(R.id.tvCuteMascot)
+        tvCuteAnim = legacyView(R.id.tvCuteAnim)
+        pbTerminal = legacyView(R.id.pbTerminal)
+        tvTerminalLog = legacyView(R.id.tvTerminalLog)
+        terminalScroll = legacyView(R.id.terminalScroll)
+        btnTerminalDone = legacyView(R.id.btnTerminalDone)
+        btnTerminalReboot = legacyView(R.id.btnTerminalReboot)
+        btnCopyTerminal = legacyView(R.id.btnCopyTerminal)
+        tvLangSwitch = legacyView(R.id.tvLangSwitch)
 
-        layoutHome = findViewById(R.id.layoutHome)
-        layoutFlash = findViewById(R.id.layoutFlash)
-        layoutBackup = findViewById(R.id.layoutBackup)
-        layoutAbout = findViewById(R.id.layoutAbout)
+        layoutHome = legacyView(R.id.layoutHome)
+        layoutFlash = legacyView(R.id.layoutFlash)
+        layoutBackup = legacyView(R.id.layoutBackup)
+        layoutAbout = legacyView(R.id.layoutAbout)
 
-        flashHub = findViewById(R.id.flashHub)
-        flashPartitionMenu = findViewById(R.id.flashPartitionMenu)
-        flashAnyKernelMenu = findViewById(R.id.flashAnyKernelMenu)
+        flashHub = legacyView(R.id.flashHub)
+        flashPartitionMenu = legacyView(R.id.flashPartitionMenu)
+        flashAnyKernelMenu = legacyView(R.id.flashAnyKernelMenu)
 
-        // Setup Material 3 BottomNavigationView
-        val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavCard)
-        bottomNav.setOnItemSelectedListener { item ->
-            when (item.itemId) {
-                R.id.navHome -> switchTab(0)
-                R.id.navFlash -> switchTab(1)
-                R.id.navBackup -> switchTab(2)
-                R.id.navAbout -> switchTab(3)
-            }
-            true
-        }
-        bottomNav.menu.getItem(0).isChecked = true
+        scrollView.setOnScrollChangeListener { _, _, _, _, _ -> scheduleBackdropCapture() }
+        legacyLayout.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> scheduleBackdropCapture() }
+        scrollView.post { scheduleBackdropCapture() }
 
-        tvHeroDevice = findViewById(R.id.tvHeroDevice)
-        tvRootStatus = findViewById(R.id.tvRootStatus)
-        tvSlotStatus = findViewById(R.id.tvSlotStatus)
-        tvAndroidApi = findViewById(R.id.tvAndroidApi)
-        tvDeviceModel = findViewById(R.id.tvDeviceModel)
-        tvSystemVersion = findViewById(R.id.tvSystemVersion)
-        tvArch = findViewById(R.id.tvArch)
-        tvKernel = findViewById(R.id.tvKernel)
-        tvPartDir = findViewById(R.id.tvPartDir)
+        tvHeroDevice = legacyView(R.id.tvHeroDevice)
+        tvRootStatus = legacyView(R.id.tvRootStatus)
+        tvSlotStatus = legacyView(R.id.tvSlotStatus)
+        tvAndroidApi = legacyView(R.id.tvAndroidApi)
+        tvDeviceModel = legacyView(R.id.tvDeviceModel)
+        tvSystemVersion = legacyView(R.id.tvSystemVersion)
+        tvArch = legacyView(R.id.tvArch)
+        tvKernel = legacyView(R.id.tvKernel)
+        tvPartDir = legacyView(R.id.tvPartDir)
 
-        tvImgPath = findViewById(R.id.tvImgPath)
-        tvZipPath = findViewById(R.id.tvZipPath)
-        tvSelectedPartition = findViewById(R.id.tvSelectedPartition)
-        tvLog = findViewById(R.id.tvLog)
+        tvImgPath = legacyView(R.id.tvImgPath)
+        tvZipPath = legacyView(R.id.tvZipPath)
+        tvSelectedPartition = legacyView(R.id.tvSelectedPartition)
+        tvLog = legacyView(R.id.tvLog)
 
-        tvRecoveryInfo = findViewById(R.id.tvRecoveryInfo)
-        tvRecoveryPath = findViewById(R.id.tvRecoveryPath)
-        backupPartitionContainer = findViewById(R.id.backupPartitionContainer)
-        backupListContainer = findViewById(R.id.backupListContainer)
+        tvRecoveryInfo = legacyView(R.id.tvRecoveryInfo)
+        tvRecoveryPath = legacyView(R.id.tvRecoveryPath)
+        backupPartitionContainer = legacyView(R.id.backupPartitionContainer)
+        backupListContainer = legacyView(R.id.backupListContainer)
 
-        btnFlashImg = findViewById(R.id.btnFlashImg)
-        btnFlashZip = findViewById(R.id.btnFlashZip)
+        btnFlashImg = legacyView(R.id.btnFlashImg)
+        btnFlashZip = legacyView(R.id.btnFlashZip)
 
         // Semua lateinit sudah diinisialisasi di atas, baru terapkan terjemahan
         applyStaticXmlTranslations()
@@ -228,7 +287,7 @@ class MainActivity : AppCompatActivity() {
         btnFlashZip.alpha = 0.5f
 
         tvLangSwitch.text = if (Lang.isIndo()) "ID" else "EN"
-        findViewById<View>(R.id.cardLangSwitch).setOnClickListener {
+        legacyView<View>(R.id.cardLangSwitch).setOnClickListener {
             showLanguagePickerDialog()
         }
 
@@ -237,22 +296,22 @@ class MainActivity : AppCompatActivity() {
 
 
 
-        findViewById<Button>(R.id.btnGoPartitionMode).setOnClickListener { showFlashSubMenu(1) }
-        findViewById<Button>(R.id.btnGoAnyKernelMode).setOnClickListener { showFlashSubMenu(2) }
-        findViewById<Button>(R.id.btnBackFromPartition).setOnClickListener { showFlashSubMenu(0) }
-        findViewById<Button>(R.id.btnBackFromAnyKernel).setOnClickListener { showFlashSubMenu(0) }
+        legacyView<Button>(R.id.btnGoPartitionMode).setOnClickListener { showFlashSubMenu(1) }
+        legacyView<Button>(R.id.btnGoAnyKernelMode).setOnClickListener { showFlashSubMenu(2) }
+        legacyView<Button>(R.id.btnBackFromPartition).setOnClickListener { showFlashSubMenu(0) }
+        legacyView<Button>(R.id.btnBackFromAnyKernel).setOnClickListener { showFlashSubMenu(0) }
 
-        findViewById<Button>(R.id.btnPickImg).setOnClickListener { pickImgLauncher.launch("*/*") }
-        findViewById<Button>(R.id.btnPickZip).setOnClickListener { pickZipLauncher.launch("*/*") }
+        legacyView<Button>(R.id.btnPickImg).setOnClickListener { pickImgLauncher.launch("*/*") }
+        legacyView<Button>(R.id.btnPickZip).setOnClickListener { pickZipLauncher.launch("*/*") }
 
         btnFlashImg.setOnClickListener { confirmRiskAndFlashImage() }
         btnFlashZip.setOnClickListener { confirmRiskAndFlashAnyKernel() }
 
-        findViewById<Button>(R.id.btnCheckRoot).setOnClickListener { checkDeviceAndRoot() }
-        findViewById<Button>(R.id.btnClearLog).setOnClickListener { tvLog.text = Lang.t("Ready...\n", "Siap...\n") }
+        legacyView<Button>(R.id.btnCheckRoot).setOnClickListener { checkDeviceAndRoot() }
+        legacyView<Button>(R.id.btnClearLog).setOnClickListener { tvLog.text = Lang.t("Ready...\n", "Siap...\n") }
 
-        findViewById<Button>(R.id.btnRefreshRecovery).setOnClickListener { refreshRecoveryAndBackups() }
-        findViewById<Button>(R.id.btnCreateRecoveryBackup).setOnClickListener { confirmCreateRecoveryBackup() }
+        legacyView<Button>(R.id.btnRefreshRecovery).setOnClickListener { refreshRecoveryAndBackups() }
+        legacyView<Button>(R.id.btnCreateRecoveryBackup).setOnClickListener { confirmCreateRecoveryBackup() }
 
         btnCopyTerminal.setOnClickListener {
             val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -268,26 +327,26 @@ class MainActivity : AppCompatActivity() {
             showStyledRebootConfirmDialog()
         }
 
-        findViewById<View>(R.id.rowDevAuthor).setOnClickListener {
+        legacyView<View>(R.id.rowDevAuthor).setOnClickListener {
             openUrl("https://t.me/sennamyb")
         }
-        findViewById<View>(R.id.rowTelegram).setOnClickListener {
+        legacyView<View>(R.id.rowTelegram).setOnClickListener {
             openUrl("https://t.me/sennamyb")
         }
-        findViewById<View>(R.id.rowGithub).setOnClickListener {
+        legacyView<View>(R.id.rowGithub).setOnClickListener {
             openUrl("https://github.com/sennamyb")
         }
-        findViewById<View>(R.id.rowUpdates).setOnClickListener {
+        legacyView<View>(R.id.rowUpdates).setOnClickListener {
             showStyledSettingsDialog()
         }
-        findViewById<View>(R.id.rowRefreshInfo).setOnClickListener {
+        legacyView<View>(R.id.rowRefreshInfo).setOnClickListener {
             checkDeviceAndRoot()
             Toast.makeText(this, Lang.t("Diagnostics updated!", "Diagnostik diperbarui!"), Toast.LENGTH_SHORT).show()
         }
-        findViewById<View>(R.id.rowModuleSettings).setOnClickListener {
+        legacyView<View>(R.id.rowModuleSettings).setOnClickListener {
             switchTab(1)
         }
-        findViewById<Button>(R.id.btnExportDiagnostics).setOnClickListener {
+        legacyView<Button>(R.id.btnExportDiagnostics).setOnClickListener {
             exportDiagnosticsToClipboard()
         }
 
@@ -298,91 +357,91 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyStaticXmlTranslations() {
-        findViewById<TextView>(R.id.tvTitleHome).text = Lang.t("Home", "Beranda")
-        findViewById<TextView>(R.id.tvTitleFlash).text = Lang.t("Flash Center", "Pusat Flash")
-        findViewById<TextView>(R.id.tvTitleBackup).text = Lang.t("Backup Center", "Pusat Backup")
-        findViewById<TextView>(R.id.tvTitleAbout).text = Lang.t("About XFLasher", "Tentang XFLasher")
+        legacyView<TextView>(R.id.tvTitleHome).text = Lang.t("Home", "Beranda")
+        legacyView<TextView>(R.id.tvTitleFlash).text = Lang.t("Flash Center", "Pusat Flash")
+        legacyView<TextView>(R.id.tvTitleBackup).text = Lang.t("Backup Center", "Pusat Backup")
+        legacyView<TextView>(R.id.tvTitleAbout).text = Lang.t("About XFLasher", "Tentang XFLasher")
 
 
 
-        findViewById<TextView>(R.id.tvLblRootStatus).text = Lang.t("Root status", "Status Root")
-        findViewById<TextView>(R.id.tvLblSlotStatus).text = Lang.t("Slot / Bootloader", "Slot / Bootloader")
-        findViewById<TextView>(R.id.tvLblAndroidApi).text = Lang.t("Android / API", "Android / API")
-        findViewById<TextView>(R.id.tvLblDeviceModel).text = Lang.t("Device model", "Model perangkat")
-        findViewById<TextView>(R.id.tvLblSystemVersion).text = Lang.t("System version", "Versi sistem")
-        findViewById<TextView>(R.id.tvLblArch).text = Lang.t("System architecture", "Arsitektur sistem")
-        findViewById<TextView>(R.id.tvLblKernel).text = Lang.t("Kernel version", "Versi kernel")
-        findViewById<TextView>(R.id.tvLblPartDir).text = Lang.t("Partition directory", "Direktori partisi")
-        findViewById<TextView>(R.id.tvRootStatus).text = Lang.t("Checking...", "Memeriksa...")
-        findViewById<TextView>(R.id.tvSlotStatus).text = Lang.t("Checking...", "Memeriksa...")
-        findViewById<Button>(R.id.btnCheckRoot).text = Lang.t("Refresh Device Status", "Segarkan Status Perangkat")
+        legacyView<TextView>(R.id.tvLblRootStatus).text = Lang.t("Root status", "Status Root")
+        legacyView<TextView>(R.id.tvLblSlotStatus).text = Lang.t("Slot / Bootloader", "Slot / Bootloader")
+        legacyView<TextView>(R.id.tvLblAndroidApi).text = Lang.t("Android / API", "Android / API")
+        legacyView<TextView>(R.id.tvLblDeviceModel).text = Lang.t("Device model", "Model perangkat")
+        legacyView<TextView>(R.id.tvLblSystemVersion).text = Lang.t("System version", "Versi sistem")
+        legacyView<TextView>(R.id.tvLblArch).text = Lang.t("System architecture", "Arsitektur sistem")
+        legacyView<TextView>(R.id.tvLblKernel).text = Lang.t("Kernel version", "Versi kernel")
+        legacyView<TextView>(R.id.tvLblPartDir).text = Lang.t("Partition directory", "Direktori partisi")
+        legacyView<TextView>(R.id.tvRootStatus).text = Lang.t("Checking...", "Memeriksa...")
+        legacyView<TextView>(R.id.tvSlotStatus).text = Lang.t("Checking...", "Memeriksa...")
+        legacyView<Button>(R.id.btnCheckRoot).text = Lang.t("Refresh Device Status", "Segarkan Status Perangkat")
 
-        findViewById<TextView>(R.id.tvFlashHubSub).text = Lang.t(
+        legacyView<TextView>(R.id.tvFlashHubSub).text = Lang.t(
             "Choose the type of file you want to flash:",
             "Pilih jenis file yang ingin kamu flash:"
         )
-        findViewById<TextView>(R.id.tvCardPartTitle).text = Lang.t("Flash Partition (.img)", "Flash Partisi (.img)")
-        findViewById<TextView>(R.id.tvCardPartDesc).text = Lang.t(
+        legacyView<TextView>(R.id.tvCardPartTitle).text = Lang.t("Flash Partition (.img)", "Flash Partisi (.img)")
+        legacyView<TextView>(R.id.tvCardPartDesc).text = Lang.t(
             "Flash raw image files to boot, init_boot, vendor_boot, recovery, vbmeta, dtbo, modem, or bootloader partitions (lk / abl / xbl).",
             "Flash file image mentah ke boot, init_boot, vendor_boot, recovery, vbmeta, dtbo, modem, atau bootloader (lk / abl / xbl)."
         )
-        findViewById<Button>(R.id.btnGoPartitionMode).text = Lang.t("Open Partition Flash Menu", "Buka Menu Flash Partisi")
-        findViewById<TextView>(R.id.tvCardAkTitle).text = Lang.t("Flash AnyKernel (.zip)", "Flash AnyKernel (.zip)")
-        findViewById<TextView>(R.id.tvCardAkDesc).text = Lang.t(
+        legacyView<Button>(R.id.btnGoPartitionMode).text = Lang.t("Open Partition Flash Menu", "Buka Menu Flash Partisi")
+        legacyView<TextView>(R.id.tvCardAkTitle).text = Lang.t("Flash AnyKernel (.zip)", "Flash AnyKernel (.zip)")
+        legacyView<TextView>(R.id.tvCardAkDesc).text = Lang.t(
             "Flash AnyKernel3 packages (.zip) automatically via update-binary script.",
             "Flash paket AnyKernel3 (.zip) otomatis melalui script update-binary."
         )
-        findViewById<Button>(R.id.btnGoAnyKernelMode).text = Lang.t("Open AnyKernel Flash Menu", "Buka Menu Flash AnyKernel")
+        legacyView<Button>(R.id.btnGoAnyKernelMode).text = Lang.t("Open AnyKernel Flash Menu", "Buka Menu Flash AnyKernel")
 
-        findViewById<Button>(R.id.btnBackFromPartition).text = Lang.t("Back", "Kembali")
-        findViewById<TextView>(R.id.tvModePartTitle).text = Lang.t("Mode: Flash Partition (.img)", "Mode: Flash Partisi (.img)")
-        findViewById<TextView>(R.id.tvImgPath).text = Lang.t("No .img file selected yet", "Belum ada file .img dipilih")
-        findViewById<TextView>(R.id.tvSelectedPartition).text = Lang.t("Target partition: (not selected)", "Partisi target: (belum dipilih)")
-        findViewById<Button>(R.id.btnPickImg).text = Lang.t("XFLash - Select .img File", "XFLash - Pilih File .img")
-        findViewById<Button>(R.id.btnFlashImg).text = Lang.t("Start Flash (.img)", "Mulai Flash (.img)")
+        legacyView<Button>(R.id.btnBackFromPartition).text = Lang.t("Back", "Kembali")
+        legacyView<TextView>(R.id.tvModePartTitle).text = Lang.t("Mode: Flash Partition (.img)", "Mode: Flash Partisi (.img)")
+        legacyView<TextView>(R.id.tvImgPath).text = Lang.t("No .img file selected yet", "Belum ada file .img dipilih")
+        legacyView<TextView>(R.id.tvSelectedPartition).text = Lang.t("Target partition: (not selected)", "Partisi target: (belum dipilih)")
+        legacyView<Button>(R.id.btnPickImg).text = Lang.t("XFLash - Select .img File", "XFLash - Pilih File .img")
+        legacyView<Button>(R.id.btnFlashImg).text = Lang.t("Start Flash (.img)", "Mulai Flash (.img)")
 
-        findViewById<Button>(R.id.btnBackFromAnyKernel).text = Lang.t("Back", "Kembali")
-        findViewById<TextView>(R.id.tvModeAkTitle).text = Lang.t("Mode: Flash AnyKernel (.zip)", "Mode: Flash AnyKernel (.zip)")
-        findViewById<TextView>(R.id.tvZipPath).text = Lang.t("No .zip file selected yet", "Belum ada file .zip dipilih")
-        findViewById<TextView>(R.id.tvTargetAutoAk).text = Lang.t("Target partition: Automatic by AnyKernel3", "Partisi target: Otomatis oleh AnyKernel3")
-        findViewById<Button>(R.id.btnPickZip).text = Lang.t("XFLash - Select .zip File", "XFLash - Pilih File .zip")
-        findViewById<Button>(R.id.btnFlashZip).text = Lang.t("Start Flash (AnyKernel)", "Mulai Flash (AnyKernel)")
+        legacyView<Button>(R.id.btnBackFromAnyKernel).text = Lang.t("Back", "Kembali")
+        legacyView<TextView>(R.id.tvModeAkTitle).text = Lang.t("Mode: Flash AnyKernel (.zip)", "Mode: Flash AnyKernel (.zip)")
+        legacyView<TextView>(R.id.tvZipPath).text = Lang.t("No .zip file selected yet", "Belum ada file .zip dipilih")
+        legacyView<TextView>(R.id.tvTargetAutoAk).text = Lang.t("Target partition: Automatic by AnyKernel3", "Partisi target: Otomatis oleh AnyKernel3")
+        legacyView<Button>(R.id.btnPickZip).text = Lang.t("XFLash - Select .zip File", "XFLash - Pilih File .zip")
+        legacyView<Button>(R.id.btnFlashZip).text = Lang.t("Start Flash (AnyKernel)", "Mulai Flash (AnyKernel)")
 
-        findViewById<TextView>(R.id.tvLblDetectedRecovery).text = Lang.t("Detected Custom Recovery", "Custom Recovery Terdeteksi")
-        findViewById<TextView>(R.id.tvRecoveryInfo).text = Lang.t("Detecting recovery...", "Mendeteksi recovery...")
-        findViewById<TextView>(R.id.tvRecoveryPath).text = Lang.t("Path: -", "Lokasi: -")
-        findViewById<Button>(R.id.btnRefreshRecovery).text = Lang.t("Re-detect Recovery & Refresh Backups", "Deteksi Ulang Recovery & Segarkan Backup")
-        findViewById<TextView>(R.id.tvLblCreateBackup).text = Lang.t("Create Recovery-Compatible Backup", "Buat Backup Kompatibel Recovery")
-        findViewById<TextView>(R.id.tvCreateBackupDesc).text = Lang.t(
+        legacyView<TextView>(R.id.tvLblDetectedRecovery).text = Lang.t("Detected Custom Recovery", "Custom Recovery Terdeteksi")
+        legacyView<TextView>(R.id.tvRecoveryInfo).text = Lang.t("Detecting recovery...", "Mendeteksi recovery...")
+        legacyView<TextView>(R.id.tvRecoveryPath).text = Lang.t("Path: -", "Lokasi: -")
+        legacyView<Button>(R.id.btnRefreshRecovery).text = Lang.t("Re-detect Recovery & Refresh Backups", "Deteksi Ulang Recovery & Segarkan Backup")
+        legacyView<TextView>(R.id.tvLblCreateBackup).text = Lang.t("Create Recovery-Compatible Backup", "Buat Backup Kompatibel Recovery")
+        legacyView<TextView>(R.id.tvCreateBackupDesc).text = Lang.t(
             "Saved in native .emmc.win format with SHA256 checksum so TWRP / OrangeFox / PBRP can detect it directly.",
             "Disimpan dalam format .emmc.win asli dengan checksum SHA256 agar TWRP / OrangeFox / PBRP langsung mendeteksinya."
         )
-        findViewById<Button>(R.id.btnCreateRecoveryBackup).text = Lang.t("Create Backup Now", "Buat Backup Sekarang")
-        findViewById<TextView>(R.id.tvLblExistingBackups).text = Lang.t("Existing Recovery Backups", "Daftar Backup Recovery")
+        legacyView<Button>(R.id.btnCreateRecoveryBackup).text = Lang.t("Create Backup Now", "Buat Backup Sekarang")
+        legacyView<TextView>(R.id.tvLblExistingBackups).text = Lang.t("Existing Recovery Backups", "Daftar Backup Recovery")
 
-        findViewById<TextView>(R.id.tvAboutDesc).text = Lang.t(
+        legacyView<TextView>(R.id.tvAboutDesc).text = Lang.t(
             "A tool for flashing raw .img partitions, AnyKernel3 .zip packages, and creating custom recovery backups via root.",
             "Alat untuk flash partisi .img mentah, paket AnyKernel3 .zip, dan membuat backup custom recovery via root."
         )
-        findViewById<TextView>(R.id.tvRowRefreshTitle).text = Lang.t("Refresh Diagnostics", "Segarkan Diagnostik")
-        findViewById<TextView>(R.id.tvRowRefreshSub).text = Lang.t(
+        legacyView<TextView>(R.id.tvRowRefreshTitle).text = Lang.t("Refresh Diagnostics", "Segarkan Diagnostik")
+        legacyView<TextView>(R.id.tvRowRefreshSub).text = Lang.t(
             "Update root status, slot, and partition list",
             "Perbarui status root, slot, dan daftar partisi"
         )
-        findViewById<TextView>(R.id.tvRowFlashTitle).text = Lang.t("Flash Center", "Pusat Flash")
-        findViewById<TextView>(R.id.tvRowFlashSub).text = Lang.t("Open main flash menu", "Buka menu utama flash")
-        findViewById<TextView>(R.id.tvRowSettingsTitle).text = Lang.t("Settings", "Pengaturan")
-        findViewById<TextView>(R.id.tvRowSettingsSub).text = Lang.t(
+        legacyView<TextView>(R.id.tvRowFlashTitle).text = Lang.t("Flash Center", "Pusat Flash")
+        legacyView<TextView>(R.id.tvRowFlashSub).text = Lang.t("Open main flash menu", "Buka menu utama flash")
+        legacyView<TextView>(R.id.tvRowSettingsTitle).text = Lang.t("Settings", "Pengaturan")
+        legacyView<TextView>(R.id.tvRowSettingsSub).text = Lang.t(
             "Flash preferences, auto-reboot, font size & logs",
             "Preferensi flash, auto-reboot, ukuran font & log"
         )
-        findViewById<TextView>(R.id.tvSectionDev).text = Lang.t("Developer", "Pengembang")
-        findViewById<TextView>(R.id.tvDevRole).text = Lang.t("Author & Maintainer", "Penulis & Pemelihara")
-        findViewById<TextView>(R.id.tvSectionContact).text = Lang.t("Contact & Links", "Kontak & Tautan")
-        findViewById<Button>(R.id.btnExportDiagnostics).text = Lang.t("Export diagnostics", "Ekspor diagnostik")
-        findViewById<TextView>(R.id.tvLblLogOutput).text = Lang.t("Log Output", "Keluaran Log")
-        findViewById<Button>(R.id.btnClearLog).text = Lang.t("Clear Log", "Hapus Log")
-        findViewById<TextView>(R.id.tvLog).text = Lang.t("Ready...\n", "Siap...\n")
+        legacyView<TextView>(R.id.tvSectionDev).text = Lang.t("Developer", "Pengembang")
+        legacyView<TextView>(R.id.tvDevRole).text = Lang.t("Author & Maintainer", "Penulis & Pemelihara")
+        legacyView<TextView>(R.id.tvSectionContact).text = Lang.t("Contact & Links", "Kontak & Tautan")
+        legacyView<Button>(R.id.btnExportDiagnostics).text = Lang.t("Export diagnostics", "Ekspor diagnostik")
+        legacyView<TextView>(R.id.tvLblLogOutput).text = Lang.t("Log Output", "Keluaran Log")
+        legacyView<Button>(R.id.btnClearLog).text = Lang.t("Clear Log", "Hapus Log")
+        legacyView<TextView>(R.id.tvLog).text = Lang.t("Ready...\n", "Siap...\n")
 
         btnCopyTerminal.text = Lang.t("Copy Log", "Salin Log")
         btnTerminalDone.text = Lang.t("Operation in progress, please wait...", "Sedang memproses, mohon tunggu...")
@@ -552,7 +611,7 @@ class MainActivity : AppCompatActivity() {
     private fun closeTerminalToCurrentTab() {
         layoutTerminal.visibility = View.GONE
         scrollView.visibility = View.VISIBLE
-        bottomNavCard.visibility = View.VISIBLE
+        setBottomNavigationVisible(true)
         if (currentTab == 1) {
             showFlashSubMenu(0)
         } else if (currentTab == 2) {
@@ -869,9 +928,8 @@ class MainActivity : AppCompatActivity() {
         layoutBackup.visibility = if (index == 2) View.VISIBLE else View.GONE
         layoutAbout.visibility = if (index == 3) View.VISIBLE else View.GONE
 
-        // Update BottomNavigationView selection
-        val bottomNav = findViewById<BottomNavigationView>(R.id.bottomNavCard)
-        bottomNav.menu.getItem(index).isChecked = true
+        composeSelectedTab = index
+        scheduleBackdropCapture()
 
         if (index == 1) showFlashSubMenu(0)
         if (index == 2) refreshRecoveryAndBackups()
@@ -881,6 +939,43 @@ class MainActivity : AppCompatActivity() {
         flashHub.visibility = if (menuIndex == 0) View.VISIBLE else View.GONE
         flashPartitionMenu.visibility = if (menuIndex == 1) View.VISIBLE else View.GONE
         flashAnyKernelMenu.visibility = if (menuIndex == 2) View.VISIBLE else View.GONE
+    }
+
+    private fun setBottomNavigationVisible(visible: Boolean) {
+        composeNavVisible = visible
+        if (visible) scheduleBackdropCapture()
+    }
+
+    private fun <T : View> legacyView(id: Int): T = legacyLayout.findViewById(id)
+
+    override fun onDestroy() {
+        backdropCaptureTask?.let(mainHandler::removeCallbacks)
+        backdropBitmap?.recycle()
+        backdropBitmap = null
+        super.onDestroy()
+    }
+
+    private fun scheduleBackdropCapture() {
+        if (!::scrollView.isInitialized) return
+        if (backdropCaptureTask != null) return
+        val delay = (90L - (SystemClock.uptimeMillis() - lastBackdropCaptureUptime)).coerceAtLeast(0L)
+        backdropCaptureTask = Runnable {
+            backdropCaptureTask = null
+            captureBackdrop()
+            lastBackdropCaptureUptime = SystemClock.uptimeMillis()
+        }.also { mainHandler.postDelayed(it, delay) }
+    }
+
+    private fun captureBackdrop() {
+        if (!::legacyLayout.isInitialized || legacyLayout.width <= 0 || legacyLayout.height <= 0) return
+        val width = legacyLayout.width
+        val height = legacyLayout.height
+        val bitmap = backdropBitmap?.takeIf { it.width == width && it.height == height }
+            ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { backdropBitmap = it }
+        bitmap.eraseColor(Color.TRANSPARENT)
+        legacyLayout.draw(Canvas(bitmap))
+        backdropBitmapState = bitmap
+        backdropFrame++
     }
 
     private fun refreshRecoveryAndBackups() {
@@ -903,6 +998,7 @@ class MainActivity : AppCompatActivity() {
                     "${Lang.t("Path", "Lokasi")}     : ${info.baseDir}/"
                 }
                 renderBackupList(backups)
+                scheduleBackdropCapture()
             }
         }
     }
@@ -1283,7 +1379,7 @@ class MainActivity : AppCompatActivity() {
 
         isBusyNow = true
         scrollView.visibility = View.GONE
-        bottomNavCard.visibility = View.GONE
+        setBottomNavigationVisible(false)
         layoutTerminal.visibility = View.VISIBLE
 
         tvTerminalLog.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSp.toFloat())
@@ -1387,7 +1483,7 @@ class MainActivity : AppCompatActivity() {
 
         isBusyNow = true
         scrollView.visibility = View.GONE
-        bottomNavCard.visibility = View.GONE
+        setBottomNavigationVisible(false)
         layoutTerminal.visibility = View.VISIBLE
 
         tvTerminalLog.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSp.toFloat())
@@ -2232,7 +2328,7 @@ class MainActivity : AppCompatActivity() {
 
         isBusyNow = true
         scrollView.visibility = View.GONE
-        bottomNavCard.visibility = View.GONE
+        setBottomNavigationVisible(false)
         layoutTerminal.visibility = View.VISIBLE
 
         tvTerminalLog.setTextSize(TypedValue.COMPLEX_UNIT_SP, fontSp.toFloat())
@@ -2453,5 +2549,6 @@ class MainActivity : AppCompatActivity() {
 
     private fun appendLog(msg: String) {
         tvLog.append("$msg\n")
+        scheduleBackdropCapture()
     }
 }

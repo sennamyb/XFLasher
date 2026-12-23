@@ -30,7 +30,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipToPadding="false"
-        android:paddingBottom="16dp"
+        android:paddingBottom="96dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -1398,18 +1398,6 @@
     </com.google.android.material.card.MaterialCardView>
 
     <!-- ================= MATERIAL 3 BOTTOM NAVIGATION ================= -->
-    <com.google.android.material.bottomnavigation.BottomNavigationView
-        android:id="@+id/bottomNavCard"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom"
-        android:background="@color/unslop_surface"
-        app:menu="@menu/bottom_nav_menu"
-        app:itemIconTint="@color/nav_icon_selector"
-        app:itemTextColor="@color/nav_text_selector"
-        app:labelVisibilityMode="labeled"
-        app:itemRippleColor="@color/unslop_accent" />
-
     <!-- ================= FULLSCREEN TERMINAL VIEW ================= -->
     <LinearLayout
         android:id="@+id/layoutTerminal"
