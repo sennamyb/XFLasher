@@ -34,7 +34,7 @@ try:
  launch('com.xflasher.app')
  shot('home',4)
  for attempt in range(3):
-  tap('About')
+  shell('input','tap',595,1410)
   shot('about'+str(attempt),2)
   try:
    locate('Settings')
@@ -42,6 +42,7 @@ try:
   except ValueError:
    if attempt == 2: raise
  tap('Settings')
+ time.sleep(2)
  shot('settings')
  shell('input','swipe',320,1240,320,350,600)
  shot('footer',3)
@@ -49,6 +50,7 @@ try:
  shot('return',3)
  locate('About XFLasher')
  tap('Settings')
+ time.sleep(2)
  x,y=locate('Liquid Glass')
  shell('input','tap',610,y)
  time.sleep(1)

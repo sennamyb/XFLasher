@@ -4,6 +4,7 @@ on:
     branches: [validate-glass-106]
 permissions:
   contents: read
+  actions: read
 jobs:
   visual:
     strategy:
@@ -16,21 +17,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 17
-          cache: gradle
       - run: |
-          sed -i '/android.aapt2FromMavenOverride/d' gradle.properties
           sudo chmod 666 /dev/kvm
           mkdir shots
-          curl -fsSL https://raw.githubusercontent.com/Kyant0/AndroidLiquidGlass/896a94a3ade1cc1a940b92365f942a34971fecda/catalog/release/catalog-release.apk -o catalog.apk
-          sh gradlew assembleDebug --max-workers=2
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
-          name: XFLasher-debug-${{ matrix.api }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: XFLasher-debug-30
+          path: app/build/outputs/apk/debug
+          run-id: 51341968251
+          github-token: ${{ github.token }}
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}
