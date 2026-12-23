@@ -23,7 +23,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
 import com.google.android.material.navigation.NavigationBarView
-import androidx.core.splashscreen.SplashScreen
+
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
@@ -136,9 +136,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Install splash screen BEFORE super.onCreate
-        SplashScreen.installSplashScreen()
-
         super.onCreate(savedInstanceState)
         // Crash handler para ver o erro no logcat
         Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
