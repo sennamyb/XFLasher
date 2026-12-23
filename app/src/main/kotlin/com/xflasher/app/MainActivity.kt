@@ -836,9 +836,6 @@ class MainActivity : AppCompatActivity() {
         val btnClose = ComposeView(this).apply {
             setViewTreeLifecycleOwner(this@MainActivity)
             setViewTreeSavedStateRegistryOwner(this@MainActivity)
-            setContent {
-                SettingsDoneButton(glassEnabled && Build.VERSION.SDK_INT >= 31) { performClick() }
-            }
         }
         footer.addView(btnClose, ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         container.addView(footer)
@@ -870,7 +867,9 @@ class MainActivity : AppCompatActivity() {
             ).show()
         }
 
-        btnClose.setOnClickListener { dialog.dismiss() }
+        btnClose.setContent {
+            SettingsDoneButton(glassEnabled && Build.VERSION.SDK_INT >= 31) { dialog.dismiss() }
+        }
         dialog.show()
     }
 
