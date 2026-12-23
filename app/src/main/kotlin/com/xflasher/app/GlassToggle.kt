@@ -2,6 +2,7 @@ package com.xflasher.app
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import com.xflasher.app.glass.LiquidButton
@@ -36,7 +37,13 @@ internal fun GlassToggle(label: String, checked: Boolean, glass: Boolean, onChan
     } else {
         Box(Modifier.size(64.dp, 48.dp), contentAlignment = Alignment.Center) {
             Switch(checked, onChange, Modifier.semantics { contentDescription = label },
-                colors = SwitchDefaults.colors(checkedTrackColor = Color(0xFF3286FF)))
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = Color(0xFF3286FF),
+                    checkedThumbColor = Color.White,
+                    uncheckedTrackColor = Color(0xFF454958),
+                    uncheckedBorderColor = Color.Transparent,
+                    uncheckedThumbColor = Color(0xFFE2E6EF),
+                ))
         }
     }
 }
@@ -51,6 +58,6 @@ internal fun SettingsDoneButton(glass: Boolean, dismiss: () -> Unit) {
             tint = Color(0xFF2563EB),
         ) { Text(label, color = Color.White) }
     } else {
-        Button(onClick = dismiss) { Text(label) }
+        Button(onClick = dismiss, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB))) { Text(label) }
     }
 }
