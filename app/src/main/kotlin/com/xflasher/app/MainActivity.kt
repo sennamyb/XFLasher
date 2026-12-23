@@ -138,9 +138,18 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Crash handler para ver o erro no logcat
+        Thread.setDefaultUncaughtExceptionHandler { _, throwable ->
+            android.util.Log.e("XFLasherCrash", "Crash onCreate", throwable)
+        }
+
         Lang.init(this)
         supportActionBar?.hide()
-        window.statusBarColor = ContextCompat.getColor(this, R.color.unslop_bg)
+        try {
+            window.statusBarColor = ContextCompat.getColor(this, R.color.unslop_bg)
+        } catch (e: Exception) {
+            window.statusBarColor = android.graphics.Color.parseColor("#0A0A0F")
+        }
         setContentView(R.layout.activity_main_unslop)
 
         scrollView = findViewById(R.id.scrollView)
