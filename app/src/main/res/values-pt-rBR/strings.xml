@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ============ UNSLOP COPY - ESPECÍFICO, SEM HYPE ============ -->
+
+    <!-- Identidade do app -->
+    <string name="app_name">XFLasher</string>
+    <string name="version_label">Versão 1.9</string>
+    <string name="open_beta_label">Open Beta</string>
+
+    <!-- Aba Home -->
+    <string name="home_title">Início</string>
+    <string name="device_model_placeholder">Modelo do dispositivo</string>
+    <string name="root_status_label">Status do Root</string>
+    <string name="slot_bootloader_label">Slot / Bootloader</string>
+    <string name="checking">Verificando…</string>
+    <string name="refresh_device_status">Atualizar status do dispositivo</string>
+
+    <!-- Info do dispositivo -->
+    <string name="android_api_label">Android / API</string>
+    <string name="device_model_label">Modelo do dispositivo</string>
+    <string name="system_version_label">Versão do sistema</string>
+    <string name="architecture_label">Arquitetura</string>
+    <string name="kernel_version_label">Versão do kernel</string>
+    <string name="partition_dir_label">Diretório de partições</string>
+    <string name="unknown">—</string>
+    <string name="path_unknown">Caminho: —</string>
+
+    <!-- Aba Flash -->
+    <string name="flash_center_title">Flash</string>
+    <string name="choose_flash_type">Escolha o que flashar</string>
+    <string name="flash_partition_title">Flash de partição (.img)</string>
+    <string name="flash_partition_desc">Flasheia imagens brutas para boot, init_boot, vendor_boot, recovery, vbmeta, dtbo, modem ou bootloader (lk/abl/xbl).</string>
+    <string name="flash_anykernel_title">Flash AnyKernel (.zip)</string>
+    <string name="flash_anykernel_desc">Flasheia pacotes AnyKernel3 via script update-binary.</string>
+    <string name="open_partition_menu">Abrir menu de partições</string>
+    <string name="open_anykernel_menu">Abrir menu AnyKernel</string>
+
+    <!-- Flash partição -->
+    <string name="mode_flash_partition">Modo: Flash de partição (.img)</string>
+    <string name="no_img_selected">Nenhum arquivo .img selecionado</string>
+    <string name="target_partition_not_selected">Partição alvo: não selecionada</string>
+    <string name="select_img_file">Selecionar arquivo .img</string>
+    <string name="start_flash_img">Iniciar flash</string>
+
+    <!-- Flash AnyKernel -->
+    <string name="mode_flash_anykernel">Modo: Flash AnyKernel (.zip)</string>
+    <string name="no_zip_selected">Nenhum arquivo .zip selecionado</string>
+    <string name="target_auto_anykernel">Alvo: auto-detectado pelo AnyKernel3</string>
+    <string name="select_zip_file">Selecionar arquivo .zip</string>
+    <string name="start_flash_anykernel">Iniciar flash</string>
+
+    <!-- Aba Backup -->
+    <string name="backup_center_title">Backup</string>
+    <string name="detected_recovery_label">Recovery detectado</string>
+    <string name="detecting_recovery">Detectando…</string>
+    <string name="redetect_refresh">Redetectar recovery e atualizar</string>
+    <string name="create_backup_label">Criar backup compatível com recovery</string>
+    <string name="create_backup_desc">Salvo como .emmc.win com SHA256 para TWRP/OrangeFox/PBRP detectarem direto.</string>
+    <string name="create_backup_now">Criar backup</string>
+    <string name="existing_backups_label">Backups existentes</string>
+
+    <!-- Aba Sobre -->
+    <string name="about_title">Sobre</string>
+    <string name="about_description">Ferramenta para flash de partições .img brutas, pacotes AnyKernel3 .zip e criação de backups de custom recovery via root.</string>
+
+    <!-- Linhas de navegação Sobre -->
+    <string name="refresh_diagnostics_title">Atualizar diagnósticos</string>
+    <string name="refresh_diagnostics_sub">Atualiza status root, slot e lista de partições</string>
+    <string name="open_main_flash_menu">Abrir menu de flash</string>
+    <string name="check_updates_title">Verificar atualizações</string>
+    <string name="check_updates_sub">Verifica se está na versão mais recente</string>
+
+    <!-- Genérico -->
+    <string name="back">Voltar</string>
+
+    <!-- ============ STRINGS ADICIONAIS PARA COMPATIBILIDADE TOTAL ============ -->
+
+    <!-- Sobre: linha Settings -->
+    <string name="settings_title">Configurações</string>
+    <string name="settings_sub">Preferências de flash, auto-reboot, tamanho da fonte e logs</string>
+
+    <!-- Sobre: seção Developer -->
+    <string name="developer_section">Desenvolvedor</string>
+    <string name="author_name">@sennamyb</string>
+    <string name="author_role">Autor e Mantenedor</string>
+
+    <!-- Sobre: seção Contact -->
+    <string name="contact_section">Contato e Links</string>
+    <string name="telegram_label">Telegram</string>
+    <string name="github_label">GitHub</string>
+    <string name="author_telegram">@sennamyb</string>
+    <string name="author_github">github.com/sennamyb</string>
+
+    <!-- Sobre: Exportar diagnósticos -->
+    <string name="export_diagnostics">Exportar diagnósticos</string>
+
+    <!-- Sobre: Log Output -->
+    <string name="log_output_label">Saída do Log</string>
+    <string name="ready_log">Pronto...\n</string>
+    <string name="clear_log">Limpar Log</string>
+
+    <!-- Terminal -->
+    <string name="terminal_title">TERMINAL XFLASH AO VIVO</string>
+    <string name="terminal_preparing">Preparando processo XFLash…</string>
+    <string name="terminal_prompt">root@android:/ # shell</string>
+    <string name="waiting_command">Aguardando comando...\n</string>
+    <string name="terminal_in_progress">Operação em andamento, aguarde…</string>
+    <string name="reboot_device">Reiniciar Dispositivo</string>
+    <string name="copy_log">Copiar Log</string>
+</resources>

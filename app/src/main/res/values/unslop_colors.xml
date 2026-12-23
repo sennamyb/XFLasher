@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ============ UNSLOP COLOR SYSTEM ============ -->
+    <!-- Neutral ramp (graphite, tinted cool for technical tool) -->
+    <color name="unslop_bg">#0A0A0F</color>
+    <color name="unslop_surface">#13131A</color>
+    <color name="unslop_surface_raised">#1A1A22</color>
+    <color name="unslop_border">#242430</color>
+    <color name="unslop_border_strong">#2E2E3E</color>
+
+    <!-- Text roles - only 3 -->
+    <color name="unslop_text_primary">#FFFFFF</color>
+    <color name="unslop_text_secondary">#A8A8B8</color>
+    <color name="unslop_text_muted">#6E6E80</color>
+
+    <!-- ONE accent - blue for technical/flashing tool -->
+    <color name="unslop_accent">#3B82F6</color>
+    <color name="unslop_accent_hover">#2563EB</color>
+    <color name="unslop_accent_pressed">#1D4ED8</color>
+
+    <!-- Semantic - toned to palette -->
+    <color name="unslop_success">#16A34A</color>
+    <color name="unslop_success_bg">#0F2A1A</color>
+    <color name="unslop_warning">#D97706</color>
+    <color name="unslop_error">#DC2626</color>
+    <color name="unslop_error_bg">#2A0F12</color>
+
+    <!-- Nav -->
+    <color name="unslop_nav_icon_tint">#6E6E80</color>
+    <color name="unslop_nav_icon_tint_selected">#3B82F6</color>
+    <color name="unslop_nav_text_tint">#6E6E80</color>
+    <color name="unslop_nav_text_tint_selected">#3B82F6</color>
+</resources>

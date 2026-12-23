@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- ============ UNSLOP COPY - SPECIFIC, NO HYPE ============ -->
+
+    <!-- App identity -->
+    <string name="app_name">XFLasher</string>
+    <string name="version_label">Version 1.9</string>
+    <string name="open_beta_label">Open Beta</string>
+
+    <!-- Home tab -->
+    <string name="home_title">Home</string>
+    <string name="device_model_placeholder">Device model</string>
+    <string name="root_status_label">Root status</string>
+    <string name="slot_bootloader_label">Slot / Bootloader</string>
+    <string name="checking">Checking…</string>
+    <string name="refresh_device_status">Refresh device status</string>
+
+    <!-- Device info -->
+    <string name="android_api_label">Android / API</string>
+    <string name="device_model_label">Device model</string>
+    <string name="system_version_label">System version</string>
+    <string name="architecture_label">Architecture</string>
+    <string name="kernel_version_label">Kernel version</string>
+    <string name="partition_dir_label">Partition directory</string>
+    <string name="unknown">—</string>
+    <string name="path_unknown">Path: —</string>
+
+    <!-- Flash tab -->
+    <string name="flash_center_title">Flash</string>
+    <string name="choose_flash_type">Choose what to flash</string>
+    <string name="flash_partition_title">Flash partition (.img)</string>
+    <string name="flash_partition_desc">Flash raw images to boot, init_boot, vendor_boot, recovery, vbmeta, dtbo, modem, or bootloader (lk/abl/xbl).</string>
+    <string name="flash_anykernel_title">Flash AnyKernel (.zip)</string>
+    <string name="flash_anykernel_desc">Flash AnyKernel3 packages via update-binary script.</string>
+    <string name="open_partition_menu">Open partition menu</string>
+    <string name="open_anykernel_menu">Open AnyKernel menu</string>
+
+    <!-- Partition flash -->
+    <string name="mode_flash_partition">Mode: Flash partition (.img)</string>
+    <string name="no_img_selected">No .img file selected</string>
+    <string name="target_partition_not_selected">Target partition: not selected</string>
+    <string name="select_img_file">Select .img file</string>
+    <string name="start_flash_img">Start flash</string>
+
+    <!-- AnyKernel flash -->
+    <string name="mode_flash_anykernel">Mode: Flash AnyKernel (.zip)</string>
+    <string name="no_zip_selected">No .zip file selected</string>
+    <string name="target_auto_anykernel">Target: auto-detected by AnyKernel3</string>
+    <string name="select_zip_file">Select .zip file</string>
+    <string name="start_flash_anykernel">Start flash</string>
+
+    <!-- Backup tab -->
+    <string name="backup_center_title">Backup</string>
+    <string name="detected_recovery_label">Detected recovery</string>
+    <string name="detecting_recovery">Detecting…</string>
+    <string name="redetect_refresh">Re-detect recovery &amp; refresh</string>
+    <string name="create_backup_label">Create recovery-compatible backup</string>
+    <string name="create_backup_desc">Saved as .emmc.win with SHA256 so TWRP/OrangeFox/PBRP detect it directly.</string>
+    <string name="create_backup_now">Create backup</string>
+    <string name="existing_backups_label">Existing backups</string>
+
+    <!-- About tab -->
+    <string name="about_title">About</string>
+    <string name="about_description">Tool for flashing raw .img partitions, AnyKernel3 .zip packages, and creating custom recovery backups via root.</string>
+
+    <!-- About nav rows -->
+    <string name="refresh_diagnostics_title">Refresh diagnostics</string>
+    <string name="refresh_diagnostics_sub">Update root, slot, and partition list</string>
+    <string name="open_main_flash_menu">Open flash menu</string>
+    <string name="check_updates_title">Check for updates</string>
+    <string name="check_updates_sub">Verify you\'re on the latest build</string>
+
+    <!-- Generic -->
+    <string name="back">Back</string>
+
+    <!-- ============ ADDITIONAL STRINGS FOR FULL COMPATIBILITY ============ -->
+
+    <!-- About: Settings row -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_sub">Flash preferences, auto-reboot, font size &amp; logs</string>
+
+    <!-- About: Developer section -->
+    <string name="developer_section">Developer</string>
+    <string name="author_name">@sennamyb</string>
+    <string name="author_role">Author &amp; Maintainer</string>
+
+    <!-- About: Contact section -->
+    <string name="contact_section">Contact &amp; Links</string>
+    <string name="telegram_label">Telegram</string>
+    <string name="github_label">GitHub</string>
+    <string name="author_telegram">@sennamyb</string>
+    <string name="author_github">github.com/sennamyb</string>
+
+    <!-- About: Export diagnostics -->
+    <string name="export_diagnostics">Export diagnostics</string>
+
+    <!-- About: Log output -->
+    <string name="log_output_label">Log Output</string>
+    <string name="ready_log">Ready...\n</string>
+    <string name="clear_log">Clear Log</string>
+
+    <!-- Language switcher -->
+    <!-- Uses "EN"/"ID" directly in code -->
+
+    <!-- Terminal -->
+    <string name="terminal_title">XFLASH LIVE TERMINAL</string>
+    <string name="terminal_preparing">Preparing XFLash process...</string>
+    <string name="terminal_prompt">root@android:/ # shell</string>
+    <string name="waiting_command">Waiting for command...\n</string>
+    <string name="terminal_in_progress">Operation in progress, please wait...</string>
+    <string name="reboot_device">Reboot Device</string>
+    <string name="copy_log">Copy Log</string>
+</resources>

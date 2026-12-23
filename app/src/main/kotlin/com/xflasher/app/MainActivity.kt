@@ -32,6 +32,7 @@ import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -139,17 +140,8 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         Lang.init(this)
         supportActionBar?.hide()
-        window.statusBarColor = Color.parseColor("#09090D")
-        setContentView(R.layout.activity_main)
-
-        val heroInner = findViewById<LinearLayout>(R.id.heroInner)
-        val gradient = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR,
-            intArrayOf(Color.parseColor("#0077FF"), Color.parseColor("#1D4ED8"))
-        ).apply {
-            cornerRadius = 24f * resources.displayMetrics.density
-        }
-        heroInner.background = gradient
+        window.statusBarColor = ContextCompat.getColor(this, R.color.unslop_bg)
+        setContentView(R.layout.activity_main_unslop)
 
         scrollView = findViewById(R.id.scrollView)
         bottomNavCard = findViewById(R.id.bottomNavCard)
@@ -858,19 +850,14 @@ class MainActivity : AppCompatActivity() {
         layoutBackup.visibility = if (index == 2) View.VISIBLE else View.GONE
         layoutAbout.visibility = if (index == 3) View.VISIBLE else View.GONE
 
-        val activeBg = GradientDrawable().apply {
-            setColor(Color.parseColor("#2A2A36"))
-            cornerRadius = 22f * resources.displayMetrics.density
-        }
-        navHome.background = if (index == 0) activeBg else null
-        navFlash.background = if (index == 1) activeBg else null
-        navBackup.background = if (index == 2) activeBg else null
-        navAbout.background = if (index == 3) activeBg else null
+        val activeColor = ContextCompat.getColor(this, R.color.unslop_accent)
+        val inactiveColor = ContextCompat.getColor(this, R.color.unslop_text_secondary)
+        val textPrimary = ContextCompat.getColor(this, R.color.unslop_text_primary)
 
-        navHome.setTextColor(if (index == 0) Color.WHITE else Color.parseColor("#9CA3AF"))
-        navFlash.setTextColor(if (index == 1) Color.WHITE else Color.parseColor("#9CA3AF"))
-        navBackup.setTextColor(if (index == 2) Color.WHITE else Color.parseColor("#9CA3AF"))
-        navAbout.setTextColor(if (index == 3) Color.WHITE else Color.parseColor("#9CA3AF"))
+        navHome.setTextColor(if (index == 0) textPrimary else inactiveColor)
+        navFlash.setTextColor(if (index == 1) textPrimary else inactiveColor)
+        navBackup.setTextColor(if (index == 2) textPrimary else inactiveColor)
+        navAbout.setTextColor(if (index == 3) textPrimary else inactiveColor)
 
         if (index == 1) showFlashSubMenu(0)
         if (index == 2) refreshRecoveryAndBackups()
