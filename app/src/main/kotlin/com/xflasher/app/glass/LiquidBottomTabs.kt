@@ -105,7 +105,7 @@ fun LiquidBottomTabs(
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                     if (currentIndex != targetIndex) onTabSelected(targetIndex)
-                    animateToValue(targetIndex.toFloat())
+                    else animateToValue(targetIndex.toFloat())
                     animationScope.launch {
                         offsetAnimation.animateTo(
                             0f,
