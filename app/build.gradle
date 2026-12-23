@@ -73,5 +73,4 @@ dependencies {
     implementation libs.androidx.compose.material.icons.extended
     implementation libs.androidx.activity.compose
     implementation libs.haze
-    implementation libs.haze.materials
 }
