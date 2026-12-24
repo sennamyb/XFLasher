@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
 }
 
 def keystoreProperties = new Properties()
@@ -17,8 +18,8 @@ android {
         applicationId "com.xflasher.app"
         minSdk 29
         targetSdk 34
-        versionCode 19
-        versionName "1.9"
+        versionCode 20
+        versionName "2.0"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -53,7 +54,7 @@ android {
     }
 
     buildFeatures {
-        viewBinding true
+        compose true
     }
 }
 
@@ -62,4 +63,12 @@ dependencies {
     implementation libs.androidx.appcompat
     implementation libs.material
     implementation libs.androidx.constraintlayout
+
+    // Jetpack Compose Material 3
+    implementation libs.compose.material3
+    implementation libs.activity.compose
+    implementation libs.compose.icons.core
+
+    // JavaScript automation engine (Rhino)
+    implementation files('libs/rhino-1.7.13.jar')
 }

@@ -1,13 +1,5 @@
 package com.xflasher.app
 
-data class RiskInfo(
-    val bootloopPercent: Int,
-    val hardbrickPercent: Int,
-    val safePercent: Int,
-    val level: String,
-    val note: String
-)
-
 data class PartitionItem(
     val name: String,
     val label: String,
@@ -59,19 +51,40 @@ object FlashManager {
         val partDir = ShellHelper.getPartitionDir()
         val slot = ShellHelper.getSlotSuffix()
         val cleanName = partitionName.trim()
+        if (cleanName.isEmpty()) return Pair(partDir, "$partDir/")
+        if (cleanName.startsWith("/")) return Pair(partDir, cleanName)
 
-        var targetPart = cleanName
-        val needsSlot = slot.isNotEmpty() &&
-                !cleanName.endsWith("_a") &&
-                !cleanName.endsWith("_b") &&
-                cleanName != "super" &&
-                cleanName != "userdata" &&
-                cleanName != "metadata"
+        val hasSlotSuffix = cleanName.endsWith("_a") || cleanName.endsWith("_b")
+        val noSlot = cleanName == "super" || cleanName == "userdata" || cleanName == "metadata"
+        val candidates = linkedSetOf<String>()
+        if (slot.isNotEmpty() && !hasSlotSuffix && !noSlot) candidates.add("$cleanName$slot")
+        candidates.add(cleanName)
 
-        if (needsSlot) {
-            targetPart = "$cleanName$slot"
-        }
-        return Pair(partDir, "$partDir/$targetPart")
+        val dirs = linkedSetOf(
+            partDir,
+            "/dev/block/by-name",
+            "/dev/block/bootdevice/by-name",
+            "/dev/block/platform/bootdevice/by-name",
+            "/dev/block/platform/soc/by-name",
+            "/dev/block/mapper"
+        )
+        val paths = candidates.flatMap { c -> dirs.map { d -> "$d/$c" } }
+        val quotedPaths = paths.joinToString(" ") { "\"$it\"" }
+        val quotedNames = candidates.joinToString(" ") { "\"$it\"" }
+        val script = """
+            for p in $quotedPaths; do
+              if [ -b "${'$'}p" ]; then echo "${'$'}p"; exit 0; fi
+            done
+            for n in $quotedNames; do
+              p=${'$'}(find /dev/block -maxdepth 8 -name "${'$'}n" 2>/dev/null | head -n 1)
+              if [ -n "${'$'}p" ] && [ -b "${'$'}p" ]; then echo "${'$'}p"; exit 0; fi
+            done
+            exit 1
+        """.trimIndent()
+        val (code, out) = ShellHelper.runAsRoot(script)
+        val resolved = out.trim().lines().firstOrNull { it.isNotBlank() }
+        if (code == 0 && resolved != null) return Pair(partDir, resolved)
+        return Pair(partDir, "$partDir/${candidates.first()}")
     }
 
     fun getPartitionSize(partitionName: String): Long {
@@ -109,7 +122,6 @@ object FlashManager {
                 "xbl" -> " (Qualcomm)"
                 else -> ""
             }
-            val slotTag = if (slot.isNotEmpty() && p != "super") " [${slot.uppercase()}]" else ""
             val statusTag = if (detected) {
                 Lang.t(" • Detected", " • Terdeteksi")
             } else {
@@ -119,7 +131,7 @@ object FlashManager {
             result.add(
                 PartitionItem(
                     name = actualName,
-                    label = "$p$extraTag$slotTag$statusTag",
+                    label = "$p$extraTag$statusTag",
                     detected = detected
                 )
             )
@@ -141,97 +153,6 @@ object FlashManager {
         return "$prefix (${found.size}): ${found.joinToString(", ").ifEmpty { none }}\n$blLabel: $bootloader"
     }
 
-    fun getRiskInfo(partitionName: String): RiskInfo {
-        val base = partitionName.trim().lowercase()
-            .removeSuffix("_a")
-            .removeSuffix("_b")
-
-        return when (base) {
-            "boot", "init_boot" -> RiskInfo(
-                bootloopPercent = 25,
-                hardbrickPercent = 5,
-                safePercent = 70,
-                level = Lang.t("Low–Medium Risk", "Risiko Rendah–Sedang"),
-                note = Lang.t(
-                    "Wrong image may cause bootloop. Usually recoverable via recovery or fastboot.",
-                    "File yang salah dapat menyebabkan bootloop. Biasanya masih bisa diselamatkan lewat recovery atau fastboot."
-                )
-            )
-            "vendor_boot", "recovery" -> RiskInfo(
-                bootloopPercent = 35,
-                hardbrickPercent = 8,
-                safePercent = 57,
-                level = Lang.t("Medium Risk", "Risiko Sedang"),
-                note = Lang.t(
-                    "Incorrect vendor_boot/recovery image can cause bootloop or failure to boot system.",
-                    "File vendor_boot/recovery yang tidak cocok dapat menyebabkan bootloop atau gagal masuk sistem."
-                )
-            )
-            "dtbo" -> RiskInfo(
-                bootloopPercent = 45,
-                hardbrickPercent = 10,
-                safePercent = 45,
-                level = Lang.t("Medium–High Risk", "Risiko Sedang–Tinggi"),
-                note = Lang.t(
-                    "Incompatible dtbo may result in black screen or bootloop.",
-                    "dtbo yang tidak kompatibel dapat menyebabkan layar hitam atau bootloop."
-                )
-            )
-            "vbmeta" -> RiskInfo(
-                bootloopPercent = 55,
-                hardbrickPercent = 15,
-                safePercent = 30,
-                level = Lang.t("High Risk", "Risiko Tinggi"),
-                note = Lang.t(
-                    "Wrong vbmeta may trigger verity error, bootloop, or boot failure.",
-                    "vbmeta yang salah dapat memicu verity error, bootloop, atau gagal boot."
-                )
-            )
-            "modem" -> RiskInfo(
-                bootloopPercent = 65,
-                hardbrickPercent = 20,
-                safePercent = 15,
-                level = Lang.t("Very High Risk", "Risiko Sangat Tinggi"),
-                note = Lang.t(
-                    "Flashing wrong modem can cause signal/IMEI loss or bootloop.",
-                    "Flash modem yang salah dapat menghilangkan sinyal/IMEI hingga bootloop."
-                )
-            )
-            "lk", "abl", "xbl", "xbl_config" -> RiskInfo(
-                bootloopPercent = 20,
-                hardbrickPercent = 90,
-                safePercent = 5,
-                level = Lang.t("CRITICAL — Hard Brick / EDL Risk", "KRITIS — Risiko Hard Brick / EDL"),
-                note = Lang.t(
-                    "Bootloader partition (lk/abl/xbl). Wrong file may cause hard brick requiring EDL/SP Flash Tool.",
-                    "Partisi bootloader (lk/abl/xbl). Jika salah, perangkat bisa mati total (hard brick) dan butuh EDL/SP Flash Tool."
-                )
-            )
-            else -> RiskInfo(
-                bootloopPercent = 50,
-                hardbrickPercent = 25,
-                safePercent = 25,
-                level = Lang.t("High Risk (Custom Partition)", "Risiko Tinggi (Partisi Kustom)"),
-                note = Lang.t(
-                    "Non-standard partition. Make sure you know exactly what this partition contains.",
-                    "Partisi tidak standar. Pastikan kamu benar-benar tahu isi partisi tersebut."
-                )
-            )
-        }
-    }
-
-    fun getAnyKernelRisk(): RiskInfo {
-        return RiskInfo(
-            bootloopPercent = 30,
-            hardbrickPercent = 5,
-            safePercent = 65,
-            level = Lang.t("Low–Medium Risk", "Risiko Rendah–Sedang"),
-            note = Lang.t(
-                "AnyKernel3 patches kernel/boot automatically. If incompatible with your ROM, it may cause bootloop.",
-                "AnyKernel3 akan mem-patch kernel/boot otomatis. Jika tidak cocok dengan ROM, bisa bootloop."
-            )
-        )
-    }
 }
 
 object BackupManager {
@@ -327,7 +248,7 @@ object BackupManager {
                 val hit = sigOut.trim()
                 if (hit.isNotEmpty()) {
                     detectedName = hit
-                    detectedBy = Lang.t("Partition $part signature", "Signature partisi $part")
+                    detectedBy = Lang.t("Recovery signature on $part", "Ciri recovery di partisi $part")
                     break
                 }
             }
@@ -348,8 +269,8 @@ object BackupManager {
         }
 
         if (detectedName.isEmpty()) {
-            detectedName = Lang.t("No Custom Recovery (Stock)", "Tidak Ada Custom Recovery (Stock)")
-            detectedBy = Lang.t("No recovery signature detected", "Tidak ada signature recovery terdeteksi")
+            detectedName = Lang.t("No Custom Recovery (Stock)", "Tanpa custom recovery (stock)")
+            detectedBy = Lang.t("No recovery signature detected", "Ciri recovery tidak ditemukan")
             isCustom = false
         }
 
@@ -364,7 +285,7 @@ object BackupManager {
             name = detectedName,
             baseDir = baseDir,
             serial = serial,
-            detectedBy = detectedBy.ifEmpty { "Default" },
+            detectedBy = detectedBy.ifEmpty { Lang.t("Default", "Bawaan") },
             isCustomRecovery = isCustom
         )
     }
@@ -399,7 +320,7 @@ object BackupManager {
                         folderName = folderName,
                         fullPath = folder,
                         partitions = parts,
-                        recoveryType = Lang.t("Standard Backup", "Backup Standar"),
+                        recoveryType = Lang.t("Standard Backup", "Backup standar"),
                         isStandardBackup = true
                     )
                 )
