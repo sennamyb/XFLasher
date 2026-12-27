@@ -3,10 +3,21 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Split X monogram over two slot blocks: white main stroke, cobalt cross stroke. -->
     <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M32,36h10l12,17l12,-17h10L58,54l18,22H66L54,60L42,76H32L50,54z" />
+        android:strokeColor="#F4F7FB"
+        android:strokeWidth="10"
+        android:strokeLineCap="square"
+        android:pathData="M35,29 L73,67" />
     <path
-        android:fillColor="#FACC15"
-        android:pathData="M66,26l-7,14h6l-3,12l10,-16h-6z" />
+        android:strokeColor="#5E97D8"
+        android:strokeWidth="10"
+        android:strokeLineCap="square"
+        android:pathData="M73,29 L35,67" />
+    <path
+        android:fillColor="#F4F7FB"
+        android:pathData="M35,74h17v6h-17z" />
+    <path
+        android:fillColor="#5E97D8"
+        android:pathData="M57,74h16v6h-16z" />
 </vector>

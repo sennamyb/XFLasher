@@ -110,6 +110,38 @@ private class NavigationDragState(initialIndex: Int, private val count: Int) {
 }
 
 @Composable
+private fun navigationItems() = listOf(
+    NavItem(stringResource(R.string.home_title), Icons.Filled.Home),
+    NavItem(stringResource(R.string.flash_center_title), Icons.Filled.FlashOn),
+    NavItem(stringResource(R.string.backup_center_title), Icons.Filled.Backup),
+    NavItem(stringResource(R.string.nav_tools), Icons.Filled.Build, stringResource(R.string.nav_tools_compact)),
+    NavItem(stringResource(R.string.about_title), Icons.Filled.Info),
+    NavItem(stringResource(R.string.nav_settings_short), Icons.Filled.Settings),
+)
+
+@Composable
+internal fun WideNavigationRail(selectedIndex: Int, onSelected: (Int) -> Unit) {
+    val appearance = LocalAppearance.current
+    NavigationRail(
+        modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+            .width(88.dp).fillMaxHeight(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+    ) {
+        navigationItems().forEachIndexed { index, item ->
+            NavigationRailItem(
+                selected = index == selectedIndex,
+                onClick = { onSelected(index) },
+                icon = { Icon(item.icon, item.label) },
+                label = if (appearance.navigationLabelMode == 0) null else {
+                    { Text(item.caption, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                },
+                alwaysShowLabel = appearance.navigationLabelMode != 2,
+            )
+        }
+    }
+}
+
+@Composable
 internal fun GlassBottomNavigation(
     style: NavStyle,
     selectedIndex: Int,
@@ -117,14 +149,7 @@ internal fun GlassBottomNavigation(
     miuixBackdrop: MiuixBackdrop?,
     onSelected: (Int) -> Unit,
 ) {
-    val items = listOf(
-        NavItem(stringResource(R.string.home_title), Icons.Filled.Home),
-        NavItem(stringResource(R.string.flash_center_title), Icons.Filled.FlashOn),
-        NavItem(stringResource(R.string.backup_center_title), Icons.Filled.Backup),
-        NavItem(stringResource(R.string.nav_tools), Icons.Filled.Build, stringResource(R.string.nav_tools_compact)),
-        NavItem(stringResource(R.string.about_title), Icons.Filled.Info),
-        NavItem(stringResource(R.string.nav_settings_short), Icons.Filled.Settings),
-    )
+    val items = navigationItems()
     val colors = MaterialTheme.colorScheme
     val appearance = LocalAppearance.current
     val showLabels = appearance.navigationLabels

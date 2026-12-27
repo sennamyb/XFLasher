@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -100,7 +101,10 @@ internal fun XFlasherApp(controller: AppController) {
     val appearance = LocalAppearance.current
     val lightBars = !appearance.dark
     val navigation = appearance.navigation
-    val navBlur = android.os.Build.VERSION.SDK_INT >= 31 && LocalView.current.isHardwareAccelerated &&
+    val config = LocalConfiguration.current
+    val wide = config.screenWidthDp >= 600 && config.screenHeightDp >= 600
+    val canBlur = android.os.Build.VERSION.SDK_INT >= 31 && LocalView.current.isHardwareAccelerated
+    val navBlur = !wide && canBlur &&
         (appearance.style != UiStyle.MIUIX || appearance.effects || navigation == NavStyle.GLASS)
     val hyperOs4 = navigation == NavStyle.HYPEROS_4
     val miuixBackdrop = if (navBlur && hyperOs4 && !appearance.economyActive && android.os.Build.VERSION.SDK_INT >= 33) {
@@ -109,12 +113,14 @@ internal fun XFlasherApp(controller: AppController) {
     val navBackdrop = if (navBlur && !hyperOs4 &&
         (navigation == NavStyle.GLASS || appearance.cardEffects)
     ) rememberLayerBackdrop() else null
-    val panelBackdrop = if (navBlur && wallpaper.image != null &&
+    val panelBackdrop = if (canBlur && wallpaper.image != null &&
         (appearance.cardEffects || appearance.glass) &&
         (appearance.style != UiStyle.MIUIX || appearance.effects)
     ) rememberLayerBackdrop() else null
     var navHeight by remember { mutableIntStateOf(0) }
-    val bottom = with(LocalDensity.current) { navHeight.toDp() } + 12.dp
+    val bottom = if (wide) WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        else with(LocalDensity.current) { navHeight.toDp() } + 12.dp
+    val railWidth = if (wide) 88.dp else 0.dp
     LaunchedEffect(wallpaper) { wallpaper.load() }
     androidx.compose.runtime.SideEffect {
         activity?.window?.let { window ->
@@ -178,7 +184,7 @@ internal fun XFlasherApp(controller: AppController) {
             androidx.compose.runtime.CompositionLocalProvider(LocalPanelBackdrop provides panelBackdrop) {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(
                     WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
-                ), contentAlignment = Alignment.TopCenter) {
+                ).padding(start = railWidth), contentAlignment = Alignment.TopCenter) {
                     if (selectedTab == 5) {
                         SettingsScreen(wallpaper, bottom, onLanguage, controller::clearTempCache, controller)
                     } else {
@@ -195,7 +201,9 @@ internal fun XFlasherApp(controller: AppController) {
                 }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { navHeight = it.height }
+        if (wide) {
+            WideNavigationRail(selectedTab, ::selectTab)
+        } else Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { navHeight = it.height }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .navigationBarsPadding()) {
             GlassBottomNavigation(navigation, selectedTab, navBackdrop, miuixBackdrop, ::selectTab)

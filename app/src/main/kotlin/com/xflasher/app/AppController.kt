@@ -304,9 +304,12 @@ class AppController(application: android.app.Application) : androidx.lifecycle.A
         selectedZip = file
         val result = withContext(Dispatchers.IO) {
             val entries = ZipInspector.list(file.absolutePath)
-            entries.size to ZipInspector.isAnyKernel(file.absolutePath)
+            entries to ZipInspector.isAnyKernel(file.absolutePath)
         }
-        zipEntryCount = result.first
+        if (selectedZip != file) return
+        zipInspectLabel = file.name
+        zipEntries = result.first
+        zipEntryCount = result.first.size
         zipIsAnyKernel = result.second
     }
 

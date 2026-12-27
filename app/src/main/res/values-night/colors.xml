@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="xf_window_bg">#0A0E13</color>
+    <color name="xf_accent">#5E97D8</color>
     <!-- ============ UNSLOP COLOR SYSTEM (Night = same as default dark) ============ -->
     <!-- Neutral ramp (graphite, tinted cool for technical tool) -->
     <color name="unslop_bg">#0A0A0F</color>
