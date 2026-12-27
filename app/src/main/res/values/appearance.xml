@@ -1,0 +1,32 @@
+<resources>
+    <string name="style_title">Interface style</string>
+    <string name="mode_title">Color mode</string>
+    <string name="mode_system">System default</string>
+    <string name="mode_light">Light</string>
+    <string name="mode_dark">Dark</string>
+    <string name="optical_effects">Glass effects</string>
+    <string name="optical_effects_summary">Blur in the Miuix style on Android 12 and later</string>
+    <string name="wallpaper_category">Wallpaper</string>
+    <string name="nav_settings_short">Settings</string>
+    <string name="home_device">Device</string>
+    <string name="home_slot_suffix">Slot suffix</string>
+    <string name="home_slot_refresh">Refresh device status to check partitions.</string>
+    <string name="home_view_slot">View</string>
+    <string name="slot_bootable">Bootable</string>
+    <string name="slot_successful">Successful boot</string>
+    <string name="slot_check_kernel">Check kernel version</string>
+    <string name="slot_action_notice">Check the target in Flash. Backup and restore use the active slot.</string>
+    <string name="home_model">Model</string>
+    <string name="home_arch">Architecture</string>
+    <string name="home_partitions">Partitions</string>
+    <string name="slot_unknown">Unknown</string>
+    <string name="slot_full_hash">Full SHA‑1 of the boot partition</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_style_title">Navigation bar style</string>
+    <string name="nav_hyperos_3">HyperOS 3</string>
+    <string name="nav_hyperos_4">HyperOS 4</string>
+    <string name="nav_material_you">Material You</string>
+    <string name="nav_expressive">Material 3 Expressive</string>
+    <string name="nav_glass">Liquid Glass</string>
+    <string name="nav_tools_compact">Tools</string>
+</resources>

@@ -3,19 +3,19 @@
 **XFLasher** is an Android root utility for flashing raw `.img` partitions, installing AnyKernel3 `.zip` packages, and creating/restoring recovery-compatible backups directly from Android — without needing a PC or custom recovery.
 
 ![Version](https://img.shields.io/badge/Version-2.0-blue)
-![Platform](https://img.shields.io/badge/Platform-Android%2010%2B%20(API%2029%2B)-green)
+![Platform](https://img.shields.io/badge/Platform-Android%2013%2B%20(API%2033%2B)-green)
 ![Root](https://img.shields.io/badge/Root-KernelSU%20%7C%20Magisk%20%7C%20APatch-orange)
-![Language](https://img.shields.io/badge/Language-English%20%7C%20Bahasa%20Indonesia-purple)
+![Language](https://img.shields.io/badge/Language-English%20%7C%20Bahasa%20Indonesia%20%7C%20Portugu%C3%AAs%20BR-purple)
 
 ---
 
 ## Features
 
 ### Modern Interface
-- Built entirely with **Jetpack Compose** using a **MUI X–inspired dark console** design.
-- 5-tab navigation on phones (Home, Flash, Backup, Tools, About) and a navigation rail on wider screens.
-- Subtle **Liquid Glass** highlight on the active navigation tab.
-- English and Bahasa Indonesia, switchable from the top-right language control.
+- Built with **Jetpack Compose**, with Liquid Glass, Miuix and Material 3 themes.
+- Six destinations (Home, Flash, Backup, Tools, About, Settings), with a floating bar on phones and a rail on tablets.
+- Independent navigation styles, wallpaper controls and appearance profiles in Settings.
+- English, Bahasa Indonesia and Brazilian Portuguese, selectable from Home or Settings.
 - New adaptive launcher icon; the Flash tab uses a lightning-bolt icon.
 
 ### Flash
@@ -57,7 +57,7 @@ An **experimental features notice** is shown once per session the first time Too
 
 ## Requirements
 
-- **Android 10+ (API 29+)**
+- **Android 13+ (API 33+)**
 - **Root:** KernelSU, Magisk, or APatch
 - **ARM64 / AArch64 device**
 - Custom recovery (optional): TWRP, OrangeFox, or PBRP
@@ -69,10 +69,10 @@ An **experimental features notice** is shown once per session the first time Too
 1. Open the **Releases** section of this repository.
 2. Download the latest APK: `XFLasher-v2.0-release.apk`.
 3. If Google Play Protect shows a warning (normal for self-signed sideloaded root tools), choose **Install without scanning**.
-4. Grant **Root (Superuser)** access on first launch.
+4. Grant **Root (Superuser)** access when using a feature that requires it.
 5. Always create a backup before flashing.
 
-### APK Verification (v2.0)
+### APK Verification (official v2.0 release)
 ```text
 File   : XFLasher-v2.0-release.apk
 SHA256 : 1406665e478afce31a2e3f9c82b864c56adc7b518fbb57a346a811415f21db3c

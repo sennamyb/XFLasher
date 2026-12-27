@@ -11,6 +11,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -60,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -71,29 +73,63 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.xflasher.app.AppController
 import com.xflasher.app.Lang
+import com.xflasher.app.R
+import com.xflasher.app.actionButtonShape
 import com.xflasher.app.TerminalState
 
-private data class NavDestination(
-    val en: String,
-    val id: String,
-    val icon: ImageVector
-)
-
-private val destinations = listOf(
-    NavDestination("Home", "Beranda", Icons.Outlined.Home),
-    NavDestination("Flash", "Flash", FlashIcon),
-    NavDestination("Backup", "Backup", BackupIcon),
-    NavDestination("Tools", "Alat", ToolsIcon),
-    NavDestination("About", "Tentang", Icons.Outlined.Info)
-)
+import com.xflasher.app.*
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop as miuixLayerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop as rememberMiuixBackdrop
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.*
 
 @Composable
-fun XFlasherApp(controller: AppController) {
+internal fun XFlasherApp(controller: AppController) {
+    val selection = LocalSelection.current
+    val onLanguage = {
+        selection.choices(Lang.string(R.string.ui_select_language), Lang.names.toList(),
+            Lang.tags.indexOf(Lang.getLanguage())) { Lang.setLanguage(Lang.tags[it]) }
+    }
     val context = LocalContext.current
     val activity = context as? Activity
     val snackbarHostState = remember { SnackbarHostState() }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
-    val wide = LocalConfiguration.current.screenWidthDp >= 600
+    val wallpaper = remember(context) { Wallpaper(context) }
+    val appearance = LocalAppearance.current
+    val lightBars = !appearance.dark
+    val navigation = appearance.navigation
+    val config = LocalConfiguration.current
+    val wide = config.screenWidthDp >= 600 && config.screenHeightDp >= 600
+    val canBlur = android.os.Build.VERSION.SDK_INT >= 31 && LocalView.current.isHardwareAccelerated
+    val navBlur = !wide && canBlur &&
+        (appearance.style != UiStyle.MIUIX || appearance.effects || navigation == NavStyle.GLASS)
+    val hyperOs4 = navigation == NavStyle.HYPEROS_4
+    val miuixBackdrop = if (navBlur && hyperOs4 && !appearance.economyActive && android.os.Build.VERSION.SDK_INT >= 33) {
+        rememberMiuixBackdrop()
+    } else null
+    val navBackdrop = if (navBlur && !hyperOs4 &&
+        (navigation == NavStyle.GLASS || appearance.cardEffects)
+    ) rememberLayerBackdrop() else null
+    val panelBackdrop = if (canBlur && wallpaper.image != null &&
+        (appearance.cardEffects || appearance.glass) &&
+        (appearance.style != UiStyle.MIUIX || appearance.effects)
+    ) rememberLayerBackdrop() else null
+    var navHeight by remember { mutableIntStateOf(0) }
+    val bottom = if (wide) WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+        else with(LocalDensity.current) { navHeight.toDp() } + 12.dp
+    val railWidth = if (wide) 88.dp else 0.dp
+    LaunchedEffect(wallpaper) { wallpaper.load() }
+    androidx.compose.runtime.SideEffect {
+        activity?.window?.let { window ->
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = lightBars
+                isAppearanceLightNavigationBars = lightBars
+            }
+        }
+    }
 
     val terminalRunning = controller.terminal?.running == true
     val keepScreen = controller.keepScreenOn
@@ -118,245 +154,66 @@ fun XFlasherApp(controller: AppController) {
         }
     }
 
-    BackHandler(enabled = controller.toolPage != null) {
+    BackHandler(enabled = selectedTab == 3 && controller.toolPage != null) {
         controller.toolPage = null
     }
-    BackHandler(enabled = controller.toolPage == null && selectedTab != 0) {
+    BackHandler(enabled = (selectedTab != 3 || controller.toolPage == null) && selectedTab != 0) {
         selectedTab = 0
     }
 
     fun selectTab(index: Int) {
         selectedTab = index
         if (index != 3) controller.toolPage = null
+        if (index == 1 && controller.partitionItems.isEmpty()) controller.refreshPartitions()
+        if (index == 2) controller.refreshRecovery()
     }
 
-    val content: @Composable () -> Unit = {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.TopCenter
-        ) {
-            Box(
-                modifier = Modifier
-                    .widthIn(max = 820.dp)
-                    .fillMaxSize()
-            ) {
-                key(controller.language) {
-                    when (selectedTab) {
-                        0 -> HomeScreen(controller, onNavigate = { selectTab(it) })
-                        1 -> FlashScreen(controller)
-                        2 -> BackupScreen(controller)
-                        3 -> ToolsScreen(controller)
-                        else -> AboutScreen(controller)
+    Box(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize().then(
+            when {
+                miuixBackdrop != null -> Modifier.miuixLayerBackdrop(miuixBackdrop)
+                navBackdrop != null -> Modifier.layerBackdrop(navBackdrop)
+                else -> Modifier
+            }
+        )) {
+            Box(Modifier.fillMaxSize().then(
+                if (panelBackdrop != null) Modifier.layerBackdrop(panelBackdrop) else Modifier
+            ).background(MaterialTheme.colorScheme.background)) {
+                WallpaperLayer(wallpaper, Modifier.fillMaxSize())
+            }
+            androidx.compose.runtime.CompositionLocalProvider(LocalPanelBackdrop provides panelBackdrop) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(
+                    WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                ).padding(start = railWidth), contentAlignment = Alignment.TopCenter) {
+                    if (selectedTab == 5) {
+                        SettingsScreen(wallpaper, bottom, onLanguage, controller::clearTempCache, controller)
+                    } else {
+                        Box(Modifier.widthIn(max = 820.dp).fillMaxSize().padding(bottom = bottom)) {
+                            when (selectedTab) {
+                                0 -> HomeScreen(controller, ::selectTab, onLanguage)
+                                1 -> FlashScreen(controller)
+                                2 -> BackupScreen(controller)
+                                3 -> ToolsScreen(controller, onLanguage)
+                                4 -> AboutScreen(controller)
+                            }
+                        }
                     }
                 }
             }
         }
-    }
-
-    if (wide) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
-        ) {
-            MuiNavigationRail(
-                selected = selectedTab,
-                onSelect = { selectTab(it) }
-            )
-            Box(modifier = Modifier.weight(1f).fillMaxSize()) {
-                Scaffold(
-                    snackbarHost = { SnackbarHost(snackbarHostState) },
-                    containerColor = MaterialTheme.colorScheme.background,
-                    content = { inner ->
-                        Box(Modifier.fillMaxSize().padding(inner)) { content() }
-                    }
-                )
-            }
+        if (wide) {
+            WideNavigationRail(selectedTab, ::selectTab)
+        } else Box(Modifier.align(Alignment.BottomCenter).onSizeChanged { navHeight = it.height }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+            .navigationBarsPadding()) {
+            GlassBottomNavigation(navigation, selectedTab, navBackdrop, miuixBackdrop, ::selectTab)
         }
-    } else {
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            containerColor = MaterialTheme.colorScheme.background,
-            bottomBar = {
-                MuiBottomNav(
-                    selected = selectedTab,
-                    onSelect = { selectTab(it) }
-                )
-            }
-        ) { inner ->
-            Box(Modifier.fillMaxSize().padding(inner)) { content() }
-        }
+        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = bottom))
     }
 
     val terminal = controller.terminal
     if (terminal != null) {
         TerminalDialog(controller, terminal)
-    }
-}
-
-@Composable
-private fun MuiBottomNav(selected: Int, onSelect: (Int) -> Unit) {
-    val animatedSelected by animateFloatAsState(
-        targetValue = selected.toFloat(),
-        animationSpec = tween(durationMillis = 240),
-        label = "bottomNavGlass"
-    )
-    val highlightFraction = (animatedSelected + 0.5f) / destinations.size
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .liquidGlassBar(highlightFraction = highlightFraction)
-        ) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                destinations.forEachIndexed { index, item ->
-                    val isSelected = selected == index
-                    val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .selectable(
-                                selected = isSelected,
-                                role = Role.Tab,
-                                onClick = { onSelect(index) }
-                            ),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 48.dp, height = 26.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                    else Color.Transparent
-                                )
-                                .liquidGlassLens(active = isSelected, radius = 6.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = item.icon,
-                                contentDescription = null,
-                                tint = tint,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(Modifier.height(3.dp))
-                        Text(
-                            text = Lang.t(item.en, item.id),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = tint,
-                            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
-        }
-    }
-}
-
-@Composable
-private fun MuiNavigationRail(selected: Int, onSelect: (Int) -> Unit) {
-    val animatedSelected by animateFloatAsState(
-        targetValue = selected.toFloat(),
-        animationSpec = tween(durationMillis = 240),
-        label = "railGlass"
-    )
-    val highlightFraction = 0.13f + 0.34f * (animatedSelected / (destinations.size - 1).coerceAtLeast(1))
-    Surface(color = MaterialTheme.colorScheme.surface) {
-        Row(modifier = Modifier.fillMaxHeight()) {
-            Column(
-                modifier = Modifier
-                    .width(88.dp)
-                    .fillMaxHeight()
-                    .liquidGlassBar(highlightFraction = highlightFraction, vertical = true)
-                    .windowInsetsPadding(WindowInsets.safeDrawing)
-                    .padding(vertical = 14.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = "XF",
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold
-                        ),
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    destinations.forEachIndexed { index, item ->
-                        val isSelected = selected == index
-                        val tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                        Column(
-                            modifier = Modifier
-                                .width(72.dp)
-                                .height(58.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .selectable(
-                                    selected = isSelected,
-                                    role = Role.Tab,
-                                    onClick = { onSelect(index) }
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(width = 44.dp, height = 26.dp)
-                                    .clip(RoundedCornerShape(6.dp))
-                                    .background(
-                                        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                                        else Color.Transparent
-                                    )
-                                    .liquidGlassLens(active = isSelected, radius = 6.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = null,
-                                    tint = tint,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = Lang.t(item.en, item.id),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = tint,
-                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.outlineVariant)
-            )
-        }
     }
 }
 
@@ -403,9 +260,9 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                     }
                     Spacer(Modifier.height(4.dp))
                     val statusText = when {
-                        state.running -> Lang.t("Operation in progress", "Operasi sedang berjalan")
-                        state.success == true -> Lang.t("Completed", "Selesai")
-                        else -> Lang.t("Failed", "Gagal")
+                        state.running -> Lang.string(R.string.v2_operation_in_progress)
+                        state.success == true -> Lang.string(R.string.v2_completed)
+                        else -> Lang.string(R.string.v2_failed)
                     }
                     val statusColor = when {
                         state.running -> MaterialTheme.colorScheme.primary
@@ -441,7 +298,7 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                             )
                         } else {
                             Text(
-                                text = Lang.t("Processing...", "Memproses..."),
+                                text = Lang.string(R.string.v2_processing),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -473,9 +330,9 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                         ) {
                             Text(
                                 text = if (state.running) {
-                                    Lang.t("Waiting for command output...", "Menunggu keluaran perintah...")
+                                    Lang.string(R.string.v2_waiting_for_command_output)
                                 } else {
-                                    Lang.t("No log output was produced.", "Tidak ada log yang ditampilkan.")
+                                    Lang.string(R.string.v2_no_log_output_was_produced)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -534,18 +391,18 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                             onClick = {
                                 controller.copyText("XFLasher Log", state.lines.joinToString("\n"))
                             },
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                            shape = actionButtonShape(),
+                            modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                         ) {
-                            Text(Lang.t("Copy Log", "Salin log"), style = MaterialTheme.typography.labelLarge)
+                            Text(Lang.string(R.string.v2_copy_log), style = MaterialTheme.typography.labelLarge)
                         }
                         if (!state.running && state.success == true) {
                             OutlinedButton(
                                 onClick = { controller.rebootDevice() },
-                                shape = RoundedCornerShape(6.dp),
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp)
+                                shape = actionButtonShape(),
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             ) {
-                                Text(Lang.t("Reboot", "Mulai ulang"), style = MaterialTheme.typography.labelLarge)
+                                Text(Lang.string(R.string.v2_reboot), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -553,15 +410,15 @@ private fun TerminalDialog(controller: AppController, state: TerminalState) {
                     Button(
                         onClick = { controller.dismissTerminal() },
                         enabled = !state.running,
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 46.dp)
+                        shape = actionButtonShape(),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                     ) {
                         Text(
                             style = MaterialTheme.typography.labelLarge,
                             text = if (state.running) {
-                                Lang.t("Please wait...", "Mohon tunggu...")
+                                Lang.string(R.string.v2_please_wait)
                             } else {
-                                Lang.t("Done", "Selesai")
+                                Lang.string(R.string.v2_done)
                             }
                         )
                     }

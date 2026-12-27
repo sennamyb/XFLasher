@@ -1,27 +1,29 @@
 package com.xflasher.app
 
-import android.graphics.Color
+import android.content.Context
 import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.remember
 import com.xflasher.app.ui.XFlasherApp
-import com.xflasher.app.ui.XFLasherTheme
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
+    private val controller by viewModels<AppController>()
+
+    override fun attachBaseContext(base: Context) {
+        Lang.restore(base)
+        super.attachBaseContext(base)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Lang.init(this)
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
-        )
+        supportActionBar?.hide()
+        enableEdgeToEdge()
         setContent {
-            val controller = remember { AppController(applicationContext) }
-            XFLasherTheme(darkTheme = true) {
-                XFlasherApp(controller)
+            XFlasherTheme {
+                SelectionHost { XFlasherApp(controller) }
             }
         }
     }

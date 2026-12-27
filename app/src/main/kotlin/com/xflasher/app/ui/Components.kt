@@ -1,7 +1,12 @@
 package com.xflasher.app.ui
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
+import com.xflasher.app.R
+import com.xflasher.app.actionButtonShape
+import com.xflasher.app.GlassToggle
+import com.xflasher.app.LocalAppearance
+import com.xflasher.app.UiStyle
+import top.yukonga.miuix.kmp.preference.SwitchPreference
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,7 +22,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -42,6 +46,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -103,7 +108,7 @@ fun ScreenHeader(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
@@ -129,7 +134,7 @@ fun ScreenHeader(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
@@ -142,7 +147,7 @@ fun ScreenHeader(
 }
 
 object LangText {
-    fun back() = com.xflasher.app.Lang.t("Back", "Kembali")
+    fun back() = com.xflasher.app.Lang.string(R.string.back)
 }
 
 @Composable
@@ -151,18 +156,8 @@ fun Panel(
     padding: PaddingValues = PaddingValues(14.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp
-    ) {
-        Column(
-            modifier = Modifier.padding(padding),
-            content = content
-        )
+    com.xflasher.app.Panel(modifier) {
+        Column(Modifier.padding(padding), content = content)
     }
 }
 
@@ -252,6 +247,31 @@ fun StatusChip(
 }
 
 @Composable
+internal fun ConfirmedAction(
+    text: String,
+    message: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var confirm by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    PrimaryAction(text, { confirm = true }, modifier, enabled)
+    if (confirm) {
+        ConfirmDialog(
+            title = text,
+            message = message,
+            confirmLabel = text,
+            onConfirm = {
+                confirm = false
+                onClick()
+            },
+            onDismiss = { confirm = false },
+            danger = true,
+        )
+    }
+}
+
+@Composable
 fun PrimaryAction(
     text: String,
     onClick: () -> Unit,
@@ -262,8 +282,8 @@ fun PrimaryAction(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(6.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = actionButtonShape(),
         colors = ButtonDefaults.buttonColors(
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -286,11 +306,11 @@ fun SecondaryAction(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(6.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = actionButtonShape(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.7f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
     ) {
         ActionLabel(text = text, icon = icon)
     }
@@ -307,11 +327,11 @@ fun DangerAction(
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.heightIn(min = 44.dp),
-        shape = RoundedCornerShape(6.dp),
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = actionButtonShape(),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 9.dp)
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
     ) {
         ActionLabel(text = text, icon = icon)
     }
@@ -320,13 +340,14 @@ fun DangerAction(
 @Composable
 private fun ActionLabel(text: String, icon: ImageVector?) {
     if (icon != null) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(17.dp))
+        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
     }
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge,
-        maxLines = 1,
+        maxLines = 2,
+        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
         overflow = TextOverflow.Ellipsis
     )
 }
@@ -431,68 +452,6 @@ fun MuiTabRow(
 }
 
 @Composable
-fun MuiSwitch(
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    val thumbOffset by animateDpAsState(
-        targetValue = if (checked) 22.dp else 3.dp,
-        label = "muiSwitchThumb"
-    )
-    val trackColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
-            checked -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.surfaceContainerHighest
-        },
-        label = "muiSwitchTrack"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            checked && enabled -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
-        },
-        label = "muiSwitchBorder"
-    )
-    val thumbColor by animateColorAsState(
-        targetValue = when {
-            !enabled -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-            checked -> Color(0xFFF7FAFF)
-            else -> MaterialTheme.colorScheme.onSurfaceVariant
-        },
-        label = "muiSwitchThumbColor"
-    )
-    Box(
-        modifier = modifier
-            .size(width = 48.dp, height = 44.dp)
-            .clickable(
-                enabled = enabled,
-                role = Role.Switch,
-                onClick = { onCheckedChange(!checked) }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(
-            modifier = Modifier
-                .size(width = 41.dp, height = 22.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(trackColor)
-                .border(1.dp, borderColor, RoundedCornerShape(11.dp))
-        ) {
-            Box(
-                modifier = Modifier
-                    .offset(x = thumbOffset, y = 2.dp)
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(thumbColor)
-            )
-        }
-    }
-}
-
-@Composable
 fun SwitchRow(
     title: String,
     checked: Boolean,
@@ -500,6 +459,11 @@ fun SwitchRow(
     subtitle: String? = null,
     enabled: Boolean = true
 ) {
+    val appearance = LocalAppearance.current
+    if (appearance.style == UiStyle.MIUIX) {
+        SwitchPreference(checked, onCheckedChange, title, summary = subtitle, enabled = enabled)
+        return
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -522,11 +486,11 @@ fun SwitchRow(
             }
         }
         Spacer(Modifier.width(8.dp))
-        MuiSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled
-        )
+        if (appearance.glass && enabled) {
+            GlassToggle(title, checked, glass = true, onChange = onCheckedChange)
+        } else {
+            androidx.compose.material3.Switch(checked, onCheckedChange, enabled = enabled)
+        }
     }
 }
 
@@ -833,7 +797,7 @@ fun ConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     danger: Boolean = false,
-    dismissLabel: String = com.xflasher.app.Lang.t("Cancel", "Batal")
+    dismissLabel: String = com.xflasher.app.Lang.string(R.string.v2_cancel)
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -851,13 +815,13 @@ fun ConfirmDialog(
             if (danger) {
                 Button(
                     onClick = onConfirm,
-                    shape = RoundedCornerShape(6.dp),
+                    shape = actionButtonShape(),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.error,
                         contentColor = MaterialTheme.colorScheme.onError
                     ),
                     elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                    modifier = Modifier.heightIn(min = 44.dp)
+                    modifier = Modifier.heightIn(min = 48.dp)
                 ) {
                     Text(text = confirmLabel, style = MaterialTheme.typography.labelLarge)
                 }
@@ -866,7 +830,7 @@ fun ConfirmDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 44.dp)) {
+            TextButton(onClick = onDismiss, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(dismissLabel, style = MaterialTheme.typography.labelLarge)
             }
         }

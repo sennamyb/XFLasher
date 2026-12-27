@@ -73,7 +73,7 @@ data class DeviceSnapshot(
     val slot: String = "",
     val partDir: String = "",
     val rootAvailable: Boolean? = null,
-    val rootLabel: String = Lang.t("Checking...", "Memeriksa..."),
+    val rootLabel: String = Lang.string(R.string.ui_checking),
     val detection: String = "",
     val loading: Boolean = true
 )
@@ -107,14 +107,14 @@ enum class FlashSection { IMAGE, ZIP, QUEUE, PROFILES }
 enum class BackupSection { RECOVERY, ENGINE }
 enum class ToolPage { ROOT_BOOT, WATCHDOG, PARTITIONS, SUPER, SCRIPTS, INSPECT, HISTORY, SETTINGS }
 
-class AppController(private val context: Context) {
+class AppController(application: android.app.Application) : androidx.lifecycle.AndroidViewModel(application) {
+    private val context: Context = application
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val prefs = context.getSharedPreferences("xflasher_prefs", Context.MODE_PRIVATE)
 
     // ---------- global ----------
-    var language by mutableStateOf(Lang.getLanguage())
     var message by mutableStateOf<String?>(null)
     var terminal by mutableStateOf<TerminalState?>(null)
     var toolPage by mutableStateOf<ToolPage?>(null)
@@ -127,10 +127,20 @@ class AppController(private val context: Context) {
     var autoRebootPref by mutableStateOf(prefs.getBoolean("auto_reboot", false))
     var saveLogPref by mutableStateOf(prefs.getBoolean("save_log_file", true))
     var vibratePref by mutableStateOf(prefs.getBoolean("vibrate_done", true))
-    var terminalFontSize by mutableStateOf(prefs.getInt("terminal_font_size", 11))
+    var terminalFontSize by mutableStateOf(prefs.getInt("terminal_font_size", 11).coerceIn(10, 24))
 
     // ---------- device / diagnostics ----------
-    var device by mutableStateOf(DeviceSnapshot())
+    var device by mutableStateOf(DeviceSnapshot(
+        manufacturer = Build.MANUFACTURER,
+        model = Build.MODEL,
+        android = Build.VERSION.RELEASE,
+        api = Build.VERSION.SDK_INT,
+        build = Build.DISPLAY,
+        abi = Build.SUPPORTED_ABIS.firstOrNull().orEmpty(),
+        kernel = System.getProperty("os.version").orEmpty(),
+        rootLabel = "—",
+        loading = false,
+    ))
     var rootDetail by mutableStateOf<RootInfo?>(null)
     var verity by mutableStateOf<Map<String, String>>(emptyMap())
     var partitionItems by mutableStateOf<List<PartitionItem>>(emptyList())
@@ -188,14 +198,9 @@ class AppController(private val context: Context) {
     var binaryProbing by mutableStateOf(false)
 
     init {
-        refreshDevice()
-        refreshRecovery()
-        refreshPartitions()
         refreshQueueFromState()
         refreshProfiles()
         refreshHistory()
-        refreshWatchdog()
-        refreshZipInspect()
         refreshSettingsState()
     }
 
@@ -220,19 +225,8 @@ class AppController(private val context: Context) {
         }
     }
 
-    fun cycleTerminalFont() {
-        val next = when (terminalFontSize) {
-            11 -> 13
-            13 -> 15
-            else -> 11
-        }
-        terminalFontSize = next
-        prefs.edit().putInt("terminal_font_size", next).apply()
-    }
-
-    fun changeLanguage(code: String) {
-        Lang.setLanguage(code)
-        language = code
+    fun saveTerminalFont() {
+        prefs.edit().putInt("terminal_font_size", terminalFontSize).apply()
     }
 
     private fun msg(en: String, id: String): String = Lang.t(en, id)
@@ -310,9 +304,12 @@ class AppController(private val context: Context) {
         selectedZip = file
         val result = withContext(Dispatchers.IO) {
             val entries = ZipInspector.list(file.absolutePath)
-            entries.size to ZipInspector.isAnyKernel(file.absolutePath)
+            entries to ZipInspector.isAnyKernel(file.absolutePath)
         }
-        zipEntryCount = result.first
+        if (selectedZip != file) return
+        zipInspectLabel = file.name
+        zipEntries = result.first
+        zipEntryCount = result.first.size
         zipIsAnyKernel = result.second
     }
 
@@ -337,18 +334,18 @@ class AppController(private val context: Context) {
         scope.launch {
             val snapshot = withContext(Dispatchers.IO) {
                 val rooted = ShellHelper.isRootAvailable()
-                val slot = ShellHelper.getSlotSuffix()
-                val partDir = ShellHelper.getPartitionDir()
-                val summary = FlashManager.detectSummary()
+                val slot = if (rooted) ShellHelper.getSlotSuffix() else ""
+                val partDir = if (rooted) ShellHelper.getPartitionDir() else ""
+                val summary = if (rooted) FlashManager.detectSummary() else ""
                 val rootLabel = if (rooted) {
                     val (_, out) = ShellHelper.runAsRoot(
                         "su -v 2>/dev/null || ksud -V 2>/dev/null || magisk -v 2>/dev/null || uname -r"
                     )
-                    val rootActive = Lang.t("root active", "root aktif")
+                    val rootActive = Lang.string(R.string.v2_root_active)
                     val line = out.lines().firstOrNull { it.trim().isNotEmpty() }?.trim() ?: rootActive
                     if (line.contains("KernelSU", ignoreCase = true)) line else "$line ($rootActive)"
                 } else {
-                    Lang.t("Root not active", "Root tidak aktif")
+                    Lang.string(R.string.v2_root_not_active)
                 }
                 val abi = if (Build.SUPPORTED_ABIS.isNotEmpty()) Build.SUPPORTED_ABIS[0] else "-"
                 DeviceSnapshot(
@@ -368,8 +365,21 @@ class AppController(private val context: Context) {
                 )
             }
             device = snapshot
-            rootDetail = withContext(Dispatchers.IO) { RootInspector.inspect() }
-            verity = withContext(Dispatchers.IO) { VerityInspector.readAll() }
+            if (snapshot.rootAvailable == true) {
+                rootDetail = withContext(Dispatchers.IO) { RootInspector.inspect() }
+                verity = withContext(Dispatchers.IO) { VerityInspector.readAll() }
+                refreshWatchdog()
+                refreshPartitions()
+                refreshRecovery()
+            } else {
+                rootDetail = null
+                verity = emptyMap()
+                watchdogActive = false
+                partitionItems = emptyList()
+                partitions = emptyList()
+                recoveryInfo = null
+                recoveryBackups = emptyList()
+            }
         }
     }
 
@@ -378,6 +388,9 @@ class AppController(private val context: Context) {
         partitionsLoading = true
         scope.launch {
             val (items, scanned, activeSlot) = withContext(Dispatchers.IO) {
+                if (!ShellHelper.isRootAvailable()) return@withContext Triple(
+                    emptyList<PartitionItem>(), emptyList<PartitionInfo>(), ""
+                )
                 val standard = FlashManager.getDetectedPartitionItems()
                 val blocks = PartitionScanner.scan()
                 Triple(standard, blocks, ShellHelper.getSlotSuffix())
@@ -395,7 +408,7 @@ class AppController(private val context: Context) {
             val extraItems = grouped.map { (base, part) ->
                 PartitionItem(
                     name = part.name,
-                    label = "$base • ${Lang.t("Detected", "Terdeteksi")}",
+                    label = "$base • ${Lang.string(R.string.v2_detected)}",
                     detected = true,
                     slotAware = part.name.endsWith("_a") || part.name.endsWith("_b")
                 )
@@ -829,6 +842,12 @@ class AppController(private val context: Context) {
     fun refreshRecovery() {
         recoveryLoading = true
         scope.launch {
+            if (!withContext(Dispatchers.IO) { ShellHelper.isRootAvailable() }) {
+                recoveryInfo = null
+                recoveryBackups = emptyList()
+                recoveryLoading = false
+                return@launch
+            }
             val info = withContext(Dispatchers.IO) { BackupManager.detectRecovery() }
             val backups = withContext(Dispatchers.IO) { BackupManager.listBackups(info) }
             recoveryInfo = info
